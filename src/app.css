@@ -421,3 +421,6 @@ table.courses td.hint{color:var(--muted);font-size:12px}
 .info-pop li{margin:3px 0}
 .pane-head .icon-btn{width:30px;height:30px;border:1px solid transparent}
 .pane-head .icon-btn:hover:not(:disabled){border-color:var(--line)}
+/* A year with a summer term is wider than the pane. Leave room after it, so the last column isn't under the scrollbar when scrolled all the way right. */
+table.year.with-summer{border-right:0}
+table.year th.end,table.year td.end{border:0;border-left:1px solid var(--line);background:var(--page)}

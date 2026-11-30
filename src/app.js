@@ -481,7 +481,7 @@ const CHART_W = 640;
 const PLAN_ROOM = 770;
 // Column widths in px; the name column (null) takes whatever is left, so the grid fills the pane without scrolling sideways.
 const COLS = [['c-code', 114], ['c-name', null], ['c-cr', 58], ['c-done', 80], ['c-yr', 48]];
-const GAP_W = 10;
+const GAP_W = 10, END_W = 18;
 function termsOf(y) { return y.hasSummer ? TERMS : ['fall', 'spring']; }
 
 function hfield(label, key, opts) {
@@ -572,9 +572,12 @@ function renderGrid() {
   // Fall + Spring fill the pane. A year with a summer term is 1.5 times as wide, so its summer columns extend past the edge.
   plan.years.forEach((y, yi) => {
     const terms = termsOf(y);
-    const tbl = el('table', { class: 'year', style: { width: terms.length === 3 ? `calc(150% + ${GAP_W / 2}px)` : '100%' } });
+    // A summer year is wider than the pane; an empty end column leaves room so its last column isn't under the scrollbar.
+    const summer = terms.length === 3, end = tag => summer ? el(tag, { class: 'gap end' }) : null;
+    const tbl = el('table', { class: 'year' + (summer ? ' with-summer' : ''), style: { width: summer ? `calc(150% + ${GAP_W / 2 + END_W}px)` : '100%' } });
     const cg = el('colgroup');
     terms.forEach((t, ti) => { if (ti) cg.append(el('col', { style: { width: GAP_W + 'px' } })); COLS.forEach(([, w]) => cg.append(el('col', w ? { style: { width: w + 'px' } } : null))); });
+    if (summer) cg.append(el('col', { style: { width: END_W + 'px' } }));
     tbl.append(cg);
     const hr = el('tr', { class: 'term-h' }), ch = el('tr', { class: 'col-h' });
     terms.forEach((t, ti) => {
@@ -585,6 +588,7 @@ function renderGrid() {
       hr.append(th);
       ch.append(el('th', null, 'Class'), el('th', null, ''), el('th', null, 'Credits'), el('th', null, 'Completed'), el('th', null, 'Year'));
     });
+    if (summer) { hr.append(end('th')); ch.append(end('th')); }
     tbl.append(hr, ch);
     const nRows = Math.max(1, ...TERMS.map(t => y[t].length));
     TERMS.forEach(t => { while (y[t].length < nRows) y[t].push(blankRow()); });
@@ -603,6 +607,7 @@ function renderGrid() {
           el('td', { class: 'c-cr', id: `cr-${yi}-${t}-${ri}` }), el('td', { class: 'c-done', id: `dn-${yi}-${t}-${ri}` }, done),
           el('td', { class: 'c-yr', id: `yr-${yi}-${t}-${ri}` }));
       });
+      if (summer) tr.append(end('td'));
       tbl.append(tr);
     }
     const tot = el('tr', { class: 'tot' });
@@ -610,6 +615,7 @@ function renderGrid() {
       if (ti) tot.append(el('td', { class: 'gap' }));
       tot.append(el('td', { class: 'lbl', colspan: 2 }, 'Total credits'), el('td', { class: 'c-cr', id: `tot-${yi}-${t}` }), el('td', { colspan: 2 }));
     });
+    if (summer) tot.append(end('td'));
     tbl.append(tot);
     gridWrap.append(tbl);
     gridWrap.append(el('div', { class: 'year-tools' },
