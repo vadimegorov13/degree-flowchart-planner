@@ -346,7 +346,7 @@ button.small{font-size:12px;padding:2px 9px}
 body.plan-active{overflow:hidden}
 .plan-split{position:fixed;top:48px;left:0;right:0;bottom:0;display:flex;padding:12px 16px}
 body.has-tabs .plan-split{bottom:34px}
-.chart-pane{flex:none;width:570px;min-width:570px;display:flex;flex-direction:column;background:var(--paper);border-radius:0;border:1px solid var(--line);overflow:hidden}
+.chart-pane{flex:none;width:570px;min-width:330px;display:flex;flex-direction:column;background:var(--paper);border-radius:0;border:1px solid var(--line);overflow:hidden}
 .pane-head{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line-soft);white-space:nowrap;flex-wrap:nowrap}
 .pane-head .cov-toggle{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;user-select:none}
 .pane-head .sep{width:1px;height:20px;background:var(--line);margin:0 2px}
@@ -426,3 +426,12 @@ table.year.with-summer{border-right:0}
 table.year th.end,table.year td.end{border:0;border-left:1px solid var(--line);background:var(--page)}
 /* Header and summary: the width of the visible pane, pinned at the left when the semester tables scroll sideways. */
 .plan-right .form-head,.plan-right .summary{position:sticky;left:0;width:var(--pane-w,100%);max-width:100%;z-index:1}
+/* Chart toolbar: a tight row of icon buttons. */
+.pane-head{gap:2px;padding:4px 6px}
+.pane-head .sep{margin:0 4px}
+.pane-head .zoom-pct{min-width:38px}
+.icon-toggle{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid transparent;cursor:pointer;color:#80868b}
+.icon-toggle input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.icon-toggle:hover{background:#eceff0;border-color:var(--line)}
+.icon-toggle:has(input:checked){color:var(--accent);background:#e3ece7}
+.icon-toggle:has(input:focus-visible){box-shadow:var(--ring)}

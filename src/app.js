@@ -74,6 +74,7 @@ const ICONS = {
   fitHeight: 'M13 6.99h3L12 3 8 6.99h3v10.02H8L12 21l4-3.99h-3z',
   fitWidth: 'M17 13v3l4-4-4-4v3H7V8l-4 4 4 4v-3z',
   fullscreen: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+  layers: 'M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z',
   info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
 };
 function icon(name) {
@@ -393,8 +394,8 @@ const DIRECTIONS = `
 <ul>
 <li>Each course you schedule covers its box and shows the term, for example <b>F24</b> (Fall), <b>S25</b> (Spring) or <b>R25</b> (Summer).</li>
 <li><b>Black</b> means the course is in a term it isn't offered, such as a Spring-only class in the Fall, or a class that doesn't run in the summer.</li>
-<li>Untick <b>Colored boxes</b> to read the course numbers while you fill in, then tick it to check that every box is covered.</li>
-<li><b>Zoom the chart:</b> hold Ctrl (⌘ on a Mac) and scroll over it, or use the <b>−</b> / <b>+</b> buttons. Drag to move around. <b>Fit height</b> shows the whole chart again, and <b>Full screen</b> opens it large.</li>
+<li>The <b>layers</b> button at the top left of the chart turns the colored boxes off, so you can read the course numbers while you fill in. Turn them back on to check that every box is covered. The <b>ⓘ</b> button next to it shows the color key.</li>
+<li><b>Zoom the chart:</b> hold Ctrl (⌘ on a Mac) and scroll over it, or use the zoom buttons above it. Drag to move around. The arrow buttons fit the chart to the pane's height or width, and the last button opens it full screen.</li>
 <li>The chart and your plan scroll separately. Drag the handle between them to make the chart wider.</li>
 </ul>
 <h3>Rows, years and summer</h3>
@@ -490,7 +491,7 @@ planSheet.append(planPage);
 const CHART_W = 640;
 const PLAN_ROOM = 770;
 // The chart pane never gets narrower than its header row needs, so the header stays on one line.
-const CHART_MIN = 570;
+const CHART_MIN = 330;
 // Column widths in px; the name column (null) takes whatever is left, so the grid fills the pane without scrolling sideways.
 const COLS = [['c-code', 114], ['c-name', null], ['c-cr', 58], ['c-done', 80], ['c-yr', 48]];
 const GAP_W = 10, END_W = 18;
@@ -674,7 +675,6 @@ const legendHTML = () => el('div', { class: 'legend' },
   el('span', null, el('i', { class: 'lg err' }, 'S23'), 'Wrong semester'),
   el('span', null, el('i', { class: 'lg te' }, RU().electiveShort), 'Counts as ' + electiveOne()));
 const summary = el('div', { class: 'summary' });
-const chartTitle = el('span', { class: 'chart-title' }, '');
 const zoomPct = el('span', { class: 'zoom-pct' }, '100%');
 // The color key and the zoom tips live behind an info button, so the chart gets the space.
 const infoPop = el('div', { class: 'info-pop', role: 'dialog', 'aria-label': 'Color key and tips', hidden: true },
@@ -691,8 +691,10 @@ function setInfo(open) { infoPop.hidden = !open; infoBtn.setAttribute('aria-expa
 document.addEventListener('click', e => { if (!infoPop.hidden && !infoPop.contains(e.target)) setInfo(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoPop.hidden) setInfo(false); });
 chartWrap.append(
-  el('div', { class: 'pane-head' }, chartTitle, infoBtn,
-    el('label', { class: 'cov-toggle', title: 'Turn off to read the course numbers under the colored boxes' }, chkCovers, 'Colored boxes'),
+  // One compact row of icon buttons: colored boxes on/off and the key, then zoom, then fit and full screen.
+  el('div', { class: 'pane-head' },
+    el('label', { class: 'icon-toggle', title: 'Colored boxes: turn off to read the course numbers under them' }, chkCovers, icon('layers')),
+    infoBtn,
     el('span', { class: 'sep' }),
     chartBtn('zoomOut', 'Zoom out', () => setZoom(zoom / 1.2)), zoomPct, chartBtn('zoomIn', 'Zoom in', () => setZoom(zoom * 1.2)),
     el('span', { class: 'sep' }),
@@ -777,7 +779,6 @@ divider.addEventListener('keydown', e => {
 function renderChart() {
   const cat = DATA.catalogs[plan.catalog];
   if (!cat) { chartImg.removeAttribute('src'); return; }
-  chartTitle.textContent = `Flow chart · ${cat.label}`;
   if (chartImg.getAttribute('src') !== cat.image) { chartImg.src = cat.image; }
   requestAnimationFrame(fitHeight);
 }
