@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "toolVersion": "7.0",
- "updated": "2026-11-03",
+ "toolVersion": "7.2",
+ "updated": "2026-11-30",
  "program": {
   "university": "UNIVERSITY OF ALASKA ANCHORAGE",
   "college": "College of Engineering",
@@ -75,7 +75,7 @@
  "courses": {
   "AE A403": {
    "name": "Arctic Engineering",
-   "offered": "",
+   "offered": "S",
    "credits": 3
   },
   "AEST A601": {
@@ -115,7 +115,7 @@
   },
   "CE A150": {
    "name": "Applied Engineering Analysis",
-   "offered": "",
+   "offered": "F",
    "credits": 1
   },
   "CE A201": {
@@ -155,7 +155,7 @@
   },
   "CE A403": {
    "name": "Arctic Engineering",
-   "offered": "",
+   "offered": "S",
    "credits": 3
   },
   "CE A405": {
@@ -175,7 +175,7 @@
   },
   "CE A414": {
    "name": "Soil Strength and Slope Stability",
-   "offered": "",
+   "offered": "F",
    "credits": 3,
    "te": true
   },
@@ -235,7 +235,7 @@
   },
   "CE A435": {
    "name": "Soil Mechanics",
-   "offered": "",
+   "offered": "S",
    "credits": 4
   },
   "CE A437": {
@@ -277,13 +277,13 @@
   },
   "CE A451": {
    "name": "Advanced Structural Analysis",
-   "offered": "",
+   "offered": "F",
    "credits": 3,
    "te": true
   },
   "CE A454": {
    "name": "Timber Design",
-   "offered": "",
+   "offered": "F",
    "credits": 3,
    "te": true
   },
@@ -329,13 +329,13 @@
   },
   "CE A611": {
    "name": "Geotechnical Earthquake Engineering",
-   "offered": "",
+   "offered": "S",
    "credits": 3,
    "te": true
   },
   "CE A612": {
    "name": "Advanced Foundation Design",
-   "offered": "",
+   "offered": "S",
    "credits": 3,
    "te": true
   },
@@ -347,7 +347,7 @@
   },
   "CE A639": {
    "name": "Loads on Structures",
-   "offered": "",
+   "offered": "F",
    "credits": 3,
    "te": true
   },
