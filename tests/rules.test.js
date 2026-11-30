@@ -35,6 +35,7 @@ function run(app, terms, catalog = '2627') {
   return app.compute();
 }
 const texts = (res, kind) => res.warnings.filter(w => !kind || w.kind === kind).map(w => w.text);
+const problems = res => res.warnings.filter(w => w.kind !== 'info').map(w => w.text);
 const counted = res => Object.fromEntries(Object.entries(res.counted).map(([k, v]) => [k, v.entry.code]));
 const teCodes = res => res.teAssigned.map(p => p.entry.code);
 
@@ -92,8 +93,8 @@ test('example plans: clean ones have no warnings, Dana shows the edge cases, Fra
     bsce.setPlan(p);
     results[f.split('_')[0]] = bsce.compute();
   }
-  for (const name of ['Ava', 'Ben', 'Chris', 'Eli']) assert.deepEqual(texts(results[name], 'warn'), [], name);
-  assert.ok(texts(results.Dana, 'warn').some(t => /offered Fall and Spring only/.test(t)), 'Dana: summer warning');
+  for (const name of ['Ava', 'Ben', 'Chris', 'Eli']) assert.deepEqual(problems(results[name]), [], name);
+  assert.ok(texts(results.Dana, 'error').some(t => /offered Fall and Spring only/.test(t)), 'Dana: summer warning');
   assert.ok(results.Fran.substitution, 'Fran: footnote 3');
 });
 
@@ -134,4 +135,13 @@ test('footnote 3 only runs for degrees that switch it on', () => {
     [2, 'fall', ['CE A432', 'CE A421']], [2, 'spring', ['CE A433', 'CE A442']], [3, 'fall', ['CE A454', 'CE A451']]]);
   assert.equal(res.substitution, null);
   assert.equal(res.extra.length, 1);
+});
+
+test('warnings carry a severity and the row they are about', () => {
+  const res = run(bsce, [[0, 'fall', ['CE A206', 'XYZ A100']], [1, 'summer', ['ES A331']]]);
+  const wrong = res.warnings.find(w => /CE A206 is scheduled/.test(w.text));
+  assert.equal(wrong.kind, 'error');
+  assert.deepEqual(wrong.at, { yi: 0, t: 'fall', ri: 0 });
+  assert.equal(res.warnings.find(w => /XYZ A100/.test(w.text)).kind, 'error');
+  assert.deepEqual(res.warnings.find(w => /ES A331/.test(w.text)).at, { yi: 1, t: 'summer', ri: 0 });
 });

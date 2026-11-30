@@ -179,8 +179,10 @@ function compute() {
     const wrong = terms.length > 0 && !terms.includes(TERM_LETTER[t]);
     entries.push({ code, canon: canon(code), course: c, status: wrong ? 'err' : statusOf(r.done), wrong,
       term: tc, order: (yi * 3 + ti) * 100 + ri, yi, t, ri, credits: c ? Number(c.credits) || 0 : 0 });
-    if (!c) warnings.push({ kind: 'warn', text: `${code} (${tc}) is not in the course list, so it has no name or credits.` });
-    if (wrong) warnings.push({ kind: 'warn', text: `${code} is scheduled in ${tc}, but it is offered ${termsText(terms)} only.` });
+    // Warnings: error = must fix, warn = check with an advisor, info = a note. at = the plan row to jump to.
+    const at = { yi, t, ri };
+    if (!c) warnings.push({ kind: 'error', at, text: `${code} (${tc}) is not in the course list, so it has no name or credits.` });
+    if (wrong) warnings.push({ kind: 'error', at, text: `${code} is scheduled in ${tc}, but it is offered ${termsText(terms)} only.` });
   })));
   entries.sort((a, b) => a.order - b.order);
 
@@ -192,7 +194,7 @@ function compute() {
     const list = byCanon[k];
     if (list.length > 1 && !/^TE\d?$/.test(k)) {
       list.slice(0, -1).forEach(e => dupSkip.add(e));
-      warnings.push({ kind: 'warn', text: `${list[0].code} is entered ${list.length} times (${list.map(e => e.term).join(', ')}). Only the latest one, ${list[list.length - 1].term}, counts.` });
+      warnings.push({ kind: 'warn', at: list[0], text: `${list[0].code} is entered ${list.length} times (${list.map(e => e.term).join(', ')}). Only the latest one, ${list[list.length - 1].term}, counts.` });
     }
   }
   const used = new Set();
@@ -246,7 +248,7 @@ function compute() {
     if (isTEApproved(e.code) || isTEApproved(e.canon)) pool.push({ entry: e, why: '' });
     else if (looksLikeTE(e.code)) {
       pool.push({ entry: e, why: '', unapproved: true });
-      warnings.push({ kind: 'warn', text: `${e.code} (${e.term}) is not on the approved ${electiveOne()} list. Check with your advisor.` });
+      warnings.push({ kind: 'warn', at: e, text: `${e.code} (${e.term}) is not on the approved ${electiveOne()} list. Check with your advisor.` });
     } else notOnChart.push(e);
   }
   pool.sort((a, b) => a.entry.order - b.entry.order);
@@ -289,7 +291,7 @@ function compute() {
     }
   });
   const extra = fill.slice(teBoxes.length);
-  if (extra.length) warnings.push({ kind: 'warn', text: `More ${String(RU().electiveLabel).toLowerCase()} than ${RU().electiveShort} boxes. ${extra.map(p => `${p.entry.code} (${p.entry.term})`).join(', ')} ${extra.length > 1 ? 'do' : 'does'} not cover a box.` });
+  if (extra.length) warnings.push({ kind: 'warn', at: extra[0].entry, text: `More ${String(RU().electiveLabel).toLowerCase()} than ${RU().electiveShort} boxes. ${extra.map(p => `${p.entry.code} (${p.entry.term})`).join(', ')} ${extra.length > 1 ? 'do' : 'does'} not cover a box.` });
   if (notOnChart.length) warnings.push({ kind: 'info', text: `Not on this flow chart: ${notOnChart.map(e => `${e.code} (${e.term})`).join(', ')}.` });
 
   return { cat, entries, result, counted, discNames, need, substitution, teAssigned: assigned, teSlots: teBoxes.length, extra, warnings,
@@ -564,7 +566,7 @@ function renderGrid() {
       terms.forEach((t, ti) => {
         if (ti) tr.append(el('td', { class: 'gap' }));
         const r = y[t][ri];
-        const code = el('input', { value: r.code, list: 'dl-courses', 'aria-label': `${TERM_NAME[t]} year ${yi + 1} row ${ri + 1} course`, spellcheck: 'false', autocomplete: 'off',
+        const code = el('input', { id: `cd-${yi}-${t}-${ri}`, value: r.code, list: 'dl-courses', 'aria-label': `${TERM_NAME[t]} year ${yi + 1} row ${ri + 1} course`, spellcheck: 'false', autocomplete: 'off',
           oninput: () => { r.code = code.value; changed(); }, onblur: () => { const n = normCode(code.value); if (n && n !== code.value) { code.value = n; r.code = n; update(); } } });
         const done = el('input', { value: r.done, list: 'dl-done', maxlength: 2, autocomplete: 'off', 'aria-label': `${TERM_NAME[t]} year ${yi + 1} row ${ri + 1} completed`,
           oninput: () => { r.done = done.value.toUpperCase(); changed(); } });
@@ -764,12 +766,34 @@ function renderSummary(res, target) {
   // A substitution (footnote 3) fills the one missing group with an elective.
   const sub = res.substitution, nMet = nDisc + (sub ? 1 : 0);
   if (sub) discChips.push(el('span', { class: 'chip sub' }, `${sub.label}: ${sub.entry.code} (${sub.disc}) replaces a ${RU().groupItem} course`));
+  // Problems (errors and warnings) go in a callout above the summary; notes stay below it.
+  const problems = res.warnings.filter(w => w.kind !== 'info').sort((a, b) => (a.kind === 'error' ? 0 : 1) - (b.kind === 'error' ? 0 : 1));
+  const notes = res.warnings.filter(w => w.kind === 'info');
+  if (problems.length) {
+    const nErr = problems.filter(w => w.kind === 'error').length;
+    target.append(el('div', { class: 'alerts' + (nErr ? ' has-error' : ''), role: 'alert' },
+      el('div', { class: 'alerts-head' }, el('span', { class: 'alerts-icon', 'aria-hidden': 'true' }, '!'),
+        `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'} to check`),
+      el('ul', null, problems.map(w => el('li', { class: w.kind + (w.at ? ' jump' : ''), title: w.at ? 'Click to show this course in the plan' : null,
+        onclick: w.at ? () => jumpToRow(w.at) : null }, w.text)))));
+  }
   // el() skips null children; native append() would print them as "null".
   target.append(el('div', null, el('h3', null, 'Requirement summary'),
     res.discNames.length ? el('div', { class: 'sum-row' }, el('b', null, `${RU().groupLabel} (${need} of ${res.discNames.length})`), el('span', { class: 'cnt ' + (nMet >= need ? 'ok' : 'bad') }, `${nMet} of ${need}`), el('span', null, discChips)) : null,
     res.teSlots ? el('div', { class: 'sum-row' }, el('b', null, RU().electiveLabel), el('span', { class: 'cnt ' + (res.teAssigned.length >= res.teSlots ? 'ok' : 'bad') }, `${res.teAssigned.length} of ${res.teSlots}`), el('span', null, teChips)) : null,
     el('div', { class: 'sum-row' }, el('b', null, 'Total credits planned'), el('span', { class: 'cnt' }, String(res.credits)))));
-  if (res.warnings.length) target.append(el('ul', { class: 'warnings' }, res.warnings.map(w => el('li', { class: w.kind }, w.text))));
+  if (notes.length) target.append(el('ul', { class: 'warnings' }, notes.map(w => el('li', { class: w.kind }, w.text))));
+}
+// Scroll the plan to a row and flash its course box.
+function jumpToRow(at) {
+  const inp = document.getElementById(`cd-${at.yi}-${at.t}-${at.ri}`); if (!inp) return;
+  // Scroll only up/down in the plan's scroll area, so the grid doesn't shift sideways.
+  let sc = inp.parentElement;
+  while (sc && !(sc.scrollHeight > sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+  if (sc) { const top = inp.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight / 2; sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
+  else inp.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+  const td = inp.closest('td'); td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash');
+  setTimeout(() => inp.focus({ preventScroll: true }), 300);
 }
 
 /* ---------- Update cycle ---------- */
