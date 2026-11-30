@@ -21,23 +21,28 @@ To save, the app rebuilds the page from those blocks plus its own source text, t
 
 `compute()` in `src/app.js` runs on every change.
 
-1. **Entries:** every course in the grid gets a term code (`F24`, `S25`, `R25` for summer) from the first Fall year. The status is `done` (X), `ip` (IP) or `planned`. A course flagged Fall-only or Spring-only, but placed in the other term, gets status `err` (shown black).
+1. **Entries:** every course in the grid gets a term code (`F24`, `S25`, `R25` for summer) from the first Fall year. The status is `done` (X), `ip` (IP) or `planned`. A course placed in a term that isn't in its `terms` list (summer included) gets status `err` (shown black) and an error.
 2. **Normalization:** `CE 432`, `ce432` and `CE A432` all become `CE A432`. Old course numbers are mapped to their current equivalent.
 3. **Duplicates:** if a course appears more than once, only the latest occurrence counts, and a warning is shown.
 4. **Course boxes:** each box has a list of alternatives, and each alternative is a list of courses that must all be present (one strip each). The alternative with the most matched courses wins.
 5. **Pick-N groups:** for each group, the earliest matched course counts. A second course in the same group goes to the elective pool. If more than N groups are covered, the latest-scheduled group goes to the pool. Those boxes get an elective tag.
 6. **Elective slots:** the pool is made of overflow from step 5, courses on the elective list, placeholder codes `TE1` and `TE2`, and unlisted upper-level courses from the configured departments (with a warning). It is sorted by term and fills slot 1, then slot 2, and so on. Anything left over is listed as extra.
-7. **Not on chart:** remaining courses are listed in the summary.
+7. **Special rules:** rules a degree switches on in `specialRules`. `teSubstitution` (UAA BSCE footnote 3): if the student is one group short and N electives with enough credits share a group (from overflow, or the course's `disc`), the first N−1 fill the elective slots and the last replaces the missing group course.
+8. **Not on chart:** remaining courses are listed in the summary.
+
+Each warning has a `kind`, `error` (wrong term, unknown course), `warn` (duplicate, unapproved or extra elective) or `info` (a note), and usually `at`, the plan row it is about. Errors and warnings show in a callout above the summary; clicking one jumps to its row.
+
+Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from the repository root.
 
 ## Data format
 
-`data/<program>/program.json`:
+`degrees/<program>/program.json` (plus `charts/` and an optional `directions.html`, which the build embeds as `directionsDefault`):
 
 ```jsonc
 {
   "schema": 1,
-  "toolVersion": "7.0",
-  "updated": "2026-11-04",
+  "toolVersion": "7.2",
+  "updated": "2026-11-30",
   "program": {
     "university": "UNIVERSITY OF ALASKA ANCHORAGE",
     "college": "College of Engineering",
@@ -50,11 +55,15 @@ To save, the app rebuilds the page from those blocks plus its own source text, t
     "electiveLabel": "Technical electives", "electiveShort": "TE",
     "electiveDepts": ["CE", "ES", "ESM", "AE", "ENGR"], "electiveMinLevel": 3
   },
+  "specialRules": {                                 // optional, per degree
+    "teSubstitution": { "label": "Footnote 3", "electives": 3, "credits": 9, "note": "…GPA of 3.00…" }
+  },
   "defaultCatalog": "2627",
   "equivalents": [["CE A410", "CE A422"]],          // first = number on the chart
   "courses": {
-    "CE A432": { "name": "Steel Design", "credits": 3, "offered": "F", "te": false },
-    "CE A454": { "name": "Timber Design", "credits": 3, "offered": "", "te": true }
+    "CE A432": { "name": "Steel Design", "terms": ["F"], "credits": 3 },
+    "CE A403": { "name": "Arctic Engineering", "terms": ["S", "R"], "credits": 3 },
+    "CE A454": { "name": "Timber Design", "terms": ["F"], "credits": 3, "te": true, "disc": "Structural" }
   },
   "catalogs": {
     "2627": {
@@ -75,6 +84,8 @@ To save, the app rebuilds the page from those blocks plus its own source text, t
 }
 ```
 
+- `terms` lists the terms a course runs in: `F` Fall, `S` Spring, `R` Summer. An empty list turns the check off. Files from before 7.2 used `offered` (`"F"`, `"S"` or `""` for Fall and Spring); they convert when opened.
+- `te` puts a course on the elective list; `disc` is its group, used by `teSubstitution`.
 - `req` is a list of alternatives, and each alternative is a list of courses that all belong in the box.
 - A box with `te: n` is elective slot *n*.
 - `x`, `y`, `w` and `h` are pixels in the chart image. Covers are drawn as percentages, so they scale at any zoom.
@@ -85,7 +96,7 @@ A saved plan's `dp-plan` block (and the older `.json` plan files) look like this
 
 ```json
 {
-  "kind": "bsce-degree-plan", "schema": 1, "savedWith": "7.0", "savedAt": "2026-11-04T21:30:00Z",
+  "kind": "degree-plan", "program": "BSCE", "schema": 1, "savedWith": "7.2", "savedAt": "2026-11-30T21:30:00Z",
   "plan": {
     "name": "Ben Example", "id": "30000002", "advisor": "S. Hamel", "date": "2026-11-04",
     "catalog": "2425", "startYear": 2024, "showCovers": true,
@@ -98,5 +109,7 @@ A saved plan's `dp-plan` block (and the older `.json` plan files) look like this
   }
 }
 ```
+
+Plans saved before 7.2 have `"kind": "bsce-degree-plan"` and no `program`; they still open. Opening a plan from a different degree shows a warning.
 
 **Open plan** accepts a saved `.html` plan or a `.json` file. It takes the plan out and uses the current file's course data, which is how an older plan moves onto a newer template.
