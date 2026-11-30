@@ -69,6 +69,11 @@ const ICONS = {
   restore: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18z',
   trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
   plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  zoomIn: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm.5-7H9v2H7v1h2v2h1v-2h2V9h-2z',
+  zoomOut: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z',
+  fitHeight: 'M13 6.99h3L12 3 8 6.99h3v10.02H8L12 21l4-3.99h-3z',
+  fitWidth: 'M17 13v3l4-4-4-4v3H7V8l-4 4 4 4v-3z',
+  fullscreen: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
   info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
 };
 function icon(name) {
@@ -660,6 +665,7 @@ const infoPop = el('div', { class: 'info-pop', role: 'dialog', 'aria-label': 'Co
     el('li', null, 'Drag the handle on the right edge to make the chart wider.')));
 const infoBtn = el('button', { class: 'icon-btn info-btn', title: 'Color key and tips', 'aria-label': 'Color key and tips', 'aria-expanded': 'false',
   onclick: e => { e.stopPropagation(); setInfo(infoPop.hidden); } }, icon('info'));
+const chartBtn = (ic, title, fn) => el('button', { class: 'icon-btn', title, 'aria-label': title, onclick: fn }, icon(ic));
 function setInfo(open) { infoPop.hidden = !open; infoBtn.setAttribute('aria-expanded', String(open)); infoBtn.classList.toggle('on', open); }
 document.addEventListener('click', e => { if (!infoPop.hidden && !infoPop.contains(e.target)) setInfo(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoPop.hidden) setInfo(false); });
@@ -667,11 +673,11 @@ chartWrap.append(
   el('div', { class: 'pane-head' }, chartTitle, infoBtn,
     el('label', { class: 'cov-toggle', title: 'Turn off to read the course numbers under the colored boxes' }, chkCovers, 'Colored boxes'),
     el('span', { class: 'sep' }),
-    el('button', { class: 'small', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.2) }, '−'), zoomPct,
-    el('button', { class: 'small', 'aria-label': 'Zoom in', onclick: () => setZoom(zoom * 1.2) }, '+'),
-    el('button', { class: 'small', onclick: () => fitHeight() }, 'Fit height'),
-    el('button', { class: 'small', onclick: () => fitWidth() }, 'Fit width'),
-    el('button', { class: 'small', onclick: () => showFullChart(plan.catalog, false) }, 'Full screen')),
+    chartBtn('zoomOut', 'Zoom out', () => setZoom(zoom / 1.2)), zoomPct, chartBtn('zoomIn', 'Zoom in', () => setZoom(zoom * 1.2)),
+    el('span', { class: 'sep' }),
+    chartBtn('fitHeight', 'Fit height: show the whole chart', () => fitHeight()),
+    chartBtn('fitWidth', 'Fit width', () => fitWidth()),
+    chartBtn('fullscreen', 'Full screen', () => showFullChart(plan.catalog, false))),
   infoPop, viewport);
 rightCol.append(formHead, summary, gridWrap);
 
