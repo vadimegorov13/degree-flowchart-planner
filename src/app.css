@@ -101,10 +101,10 @@ body.has-tabs .app{padding-bottom:64px}
 .hdr-date{display:flex;justify-content:center;gap:6px;align-items:center;margin-top:12px}
 .hdr-date input{width:180px}
 .form-head .hl{text-align:right;font-size:14px}
-.form-head input,.form-head select{background:var(--input);border:1px solid #aeb5bb;padding:4px 8px;height:30px;font-size:14px;border-radius:0}
+.form-head input,.form-head select{background-color:var(--input);border:1px solid #aeb5bb;padding:4px 8px;height:30px;font-size:14px;border-radius:0}
 .form-head input:hover,.form-head select:hover{border-color:#8e979e}
-.form-head input:focus,.form-head select:focus{background:#fff;border-color:var(--accent);box-shadow:var(--ring);outline:none}
-.form-head select{text-align:center}
+.form-head input:focus,.form-head select:focus{background-color:#fff;border-color:var(--accent);box-shadow:var(--ring);outline:none}
+.form-head select{text-align:left;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235f6368' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:11px 7px;padding-right:30px;cursor:pointer}
 .plan-layout{display:flex;gap:16px;align-items:flex-start}
 .plan-chart{flex:none;position:sticky;top:60px}
 .plan-right{flex:none;width:100%;min-width:700px}
@@ -120,11 +120,13 @@ table.year .term-h .yr-in{display:inline-block;width:64px;height:20px;margin-lef
 table.year .col-h th{background:#fff;color:var(--muted);font-weight:600;padding:4px 6px;font-size:11.5px;border-bottom:1px solid var(--line)}
 table.year td.gap,table.year th.gap{border:0;background:var(--page)}
 /* Editable cells: the gray fills the whole cell, edge to edge, like the original spreadsheet. */
+table.year td.c-code,table.year td.c-done{position:relative}
+table.year td.c-code input,table.year td.c-done input{position:absolute;inset:0;height:100%}
 table.year input{display:block;width:100%;height:28px;border:0;border-radius:0;background:#e7e6e6;padding:0 6px;min-width:0}
 table.year input:focus{background:#fff7d6;box-shadow:inset 0 0 0 2px var(--accent);outline:none}
 table.year td.c-code,table.year td.c-done{padding:0}
 /* Course names wrap onto a second line instead of being cut off. */
-table.year td.c-name{padding:2px 8px;white-space:normal;line-height:1.2;font-size:12.5px}
+table.year td.c-name{padding:2px 8px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:12.5px}
 table.year td.c-cr{text-align:center}
 table.year td.c-done input{text-align:center;text-transform:uppercase}
 table.year td.c-yr{text-align:center;color:var(--muted)}

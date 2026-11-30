@@ -608,7 +608,7 @@ function renderGrid() {
     const tot = el('tr', { class: 'tot' });
     terms.forEach((t, ti) => {
       if (ti) tot.append(el('td', { class: 'gap' }));
-      tot.append(el('td', { class: 'lbl', colspan: 2 }, 'TOT. CR.:'), el('td', { class: 'c-cr', id: `tot-${yi}-${t}` }), el('td', { colspan: 2 }));
+      tot.append(el('td', { class: 'lbl', colspan: 2 }, 'Total credits'), el('td', { class: 'c-cr', id: `tot-${yi}-${t}` }), el('td', { colspan: 2 }));
     });
     tbl.append(tot);
     gridWrap.append(tbl);
