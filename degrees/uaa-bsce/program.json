@@ -75,547 +75,843 @@
  "courses": {
   "AE A403": {
    "name": "Arctic Engineering",
-   "offered": "S",
+   "terms": [
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "AEST A601": {
    "name": "Aquatic Process Chemistry",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "AKNS": {
    "name": "Alaska Native Studies GER",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "ART A160": {
    "name": "Art Appreciation",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "BA A151": {
    "name": "Business Foundations",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "BIO A178": {
    "name": "Fundamentals of Oceanography",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "BIOL A271": {
    "name": "Principles of Ecology",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "BS": {
    "name": "Basic Science",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "CE A150": {
    "name": "Applied Engineering Analysis",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 1
   },
   "CE A201": {
    "name": "Intro to Civil Engineering",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 1
   },
   "CE A206": {
    "name": "Civil 3D",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 1
   },
   "CE A310": {
    "name": "Intro to Geotech Engr and Lab",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 4
   },
   "CE A334": {
    "name": "Properties of Materials and Lab",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A341": {
    "name": "Intro Environmental Engr.",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A344": {
    "name": "Water Resources Engr.",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "CE A351": {
    "name": "Structural Analysis",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 4
   },
   "CE A403": {
    "name": "Arctic Engineering",
-   "offered": "S",
+   "terms": [
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "CE A405": {
    "name": "Transportation Engineering I",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A406": {
    "name": "Transportation Engineering II",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A410": {
    "name": "Foundation Engineering",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A414": {
    "name": "Soil Strength and Slope Stability",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A420": {
    "name": "Transportation Engineering I",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A421": {
    "name": "Transportation Engineering II",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A422": {
    "name": "Foundation Engineering",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A423": {
    "name": "Traffic Engineering",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A424": {
    "name": "Pavement Design",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A425": {
    "name": "Highway Engineering",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A426": {
    "name": "Traffic Modeling and Simulation",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A431": {
    "name": "Structural Analysis",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 4
   },
   "CE A432": {
    "name": "Steel Design",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A433": {
    "name": "Reinforced Concrete Design",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A435": {
    "name": "Soil Mechanics",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 4
   },
   "CE A437": {
    "name": "Project Planning",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 1
   },
   "CE A438": {
    "name": "Design of Engr. Systems",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A441": {
    "name": "Intro Environmental Engr.",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A442": {
    "name": "Environmental Systems Design",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A445": {
    "name": "Chem and Phys Water and Wastewater Treatment",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "CE A446": {
    "name": "Biological Treatment Processes",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A447": {
    "name": "Advanced Unit Processes",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A451": {
    "name": "Advanced Structural Analysis",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A454": {
    "name": "Timber Design",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A461": {
    "name": "Hydrology Engineering",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A462": {
    "name": "Surface Water Dynamics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A464": {
    "name": "Hydraulics Engineering",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A475": {
    "name": "Design of Ports and Harbors",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A476": {
    "name": "Coastal Engineering",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A479": {
    "name": "Sediment Transport and Coastal Processes",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A4XX": {
    "name": "CE Tech Elective",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A611": {
    "name": "Geotechnical Earthquake Engineering",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A612": {
    "name": "Advanced Foundation Design",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A631": {
    "name": "Structural Finite Elements",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A639": {
    "name": "Loads on Structures",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A663": {
    "name": "Ground Water Dynamics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A674": {
    "name": "Waves, Tides, and Ocean Processes for Engineers",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CHEM A105": {
    "name": "General Chemistry I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "CHEM A105L": {
    "name": "General Chemistry I Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "CHEM A106": {
    "name": "General Chemistry II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "CHEM A106L": {
    "name": "General Chemistry II Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "COMM A111": {
    "name": "Oral Communications",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ENGL A211": {
    "name": "Writing & the Humanities",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ENGL A212": {
    "name": "Technical Writing",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ENGR A151": {
    "name": "Engr. Practices I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "ENGR A161": {
    "name": "Engr. Practices II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ENGR A261": {
    "name": "Engr. Practices II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A103": {
    "name": "Engr. Graphics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A103L": {
    "name": "Engr. Graphics Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 0
   },
   "ES A106": {
    "name": "Engr. Graphics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 2
   },
   "ES A209": {
    "name": "Engineering Statics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "ES A210": {
    "name": "Engineering Dynamics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A261": {
    "name": "Engr. Practices II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A302": {
    "name": "Engr. Data Analysis",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A331": {
    "name": "Mechanics of Materials",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A341": {
    "name": "Fluid Mechanics and Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 4
   },
   "ES A341L": {
    "name": "Fluids Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "ESM A450": {
    "name": "Econ. Analysis & Operation",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "FA": {
    "name": "Fine Arts",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "GEO A155": {
    "name": "Fundamentals of Surveying",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "GEOL A111": {
    "name": "Physical Geology",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "GEOL A115": {
    "name": "Environmental Geology",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "GEOL A178": {
    "name": "Fundamentals of Oceanography",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "HU1": {
    "name": "Humanities",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "HU2": {
    "name": "Humanities",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "MATH A251": {
    "name": "Calculus I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 4
   },
   "MATH A251F": {
    "name": "F.A.T. Calculus I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 6
   },
   "MATH A252": {
    "name": "Calculus II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 4
   },
   "MATH A252F": {
    "name": "F.A.T. Calculus II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 6
   },
   "MATH A253": {
    "name": "Calculus III",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 4
   },
   "MATH A302": {
    "name": "Differential Equations",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "MATH A314": {
    "name": "Linear Algebra",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHIL A101": {
    "name": "Introduction to Logic",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHIL A201": {
    "name": "Introduction to Philosophy",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHIL A305": {
    "name": "Professional Ethics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHYS A211": {
    "name": "General Physics I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHYS A211L": {
    "name": "General Physics I Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "PHYS A212": {
    "name": "General Physics II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHYS A212L": {
    "name": "General Physics II Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "PHYS A214": {
    "name": "General Physics II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHYS A214L": {
    "name": "General Physics II Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "PSY A111": {
    "name": "General Psychology",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "SS1": {
    "name": "Social Science 1",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "SS2": {
    "name": "Social Science 2",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "TE1": {
    "name": "Technical Elective",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "TE2": {
    "name": "Technical Elective",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "WRTG A111": {
    "name": "Writing Across Contexts",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "WRTG A212": {
    "name": "Writing and the Professions",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   }
  },

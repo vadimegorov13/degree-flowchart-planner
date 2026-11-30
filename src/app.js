@@ -15,6 +15,7 @@ const SC = '<' + '/script>', ST = '<' + '/style>';
 const TERMS = ['fall', 'spring', 'summer'];
 const TERM_NAME = { fall: 'Fall', spring: 'Spring', summer: 'Summer' };
 const TERM_LETTER = { fall: 'F', spring: 'S', summer: 'R' };
+const TERM_WORD = { F: 'Fall', S: 'Spring', R: 'Summer' };
 const ROWS = 6, YEARS = 6;
 // Program names and rule settings come from the degree folder's program.json; these generic defaults fill any gaps.
 DATA.program = Object.assign({ university: 'University', college: 'College', formTitle: 'Degree Plan Form', degree: 'Degree', short: 'Degree' }, DATA.program || {});
@@ -95,6 +96,36 @@ const canon = c => CANON[c] || c;
 function course(code) {
   return DATA.courses[code] || DATA.courses[canon(code)] || null;
 }
+// Terms a course runs in, as letters: F (Fall), S (Spring), R (Summer). An empty list means not set, so it is never flagged.
+// Files before 7.2 had offered: 'F' (Fall only), 'S' (Spring only) or '' (Fall & Spring); they convert here.
+function courseTerms(c) {
+  if (!c) return [];
+  if (Array.isArray(c.terms)) return c.terms;
+  return c.offered === 'F' ? ['F'] : c.offered === 'S' ? ['S'] : ['F', 'S'];
+}
+function setCourseTerms(c, terms) {
+  c.terms = ['F', 'S', 'R'].filter(t => terms.includes(t));
+  delete c.offered;
+}
+for (const k in DATA.courses) setCourseTerms(DATA.courses[k], courseTerms(DATA.courses[k]));
+// ['S', 'R'] -> "Spring and Summer"; ['F', 'S', 'R'] -> "Fall, Spring and Summer".
+function termsText(terms) {
+  const w = terms.map(t => TERM_WORD[t]);
+  return w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1];
+}
+// "F", "fs", "S R", "Fall, Summer", "Su" -> ['F', 'R'] etc. Blank -> Fall and Spring.
+function parseTerms(text) {
+  const t = String(text || '').toUpperCase();
+  if (!t.trim()) return ['F', 'S'];
+  const out = new Set();
+  for (const w of t.split(/[^A-Z]+/).filter(Boolean)) {
+    if (/^(FALL|FA)$/.test(w)) out.add('F');
+    else if (/^(SPRING|SP)$/.test(w)) out.add('S');
+    else if (/^(SUMMER|SU|SUM)$/.test(w)) out.add('R');
+    else for (const ch of w) if (ch === 'F' || ch === 'S' || ch === 'R') out.add(ch);
+  }
+  return ['F', 'S', 'R'].filter(x => out.has(x));
+}
 function isTEApproved(code) {
   if (code === 'TE1' || code === 'TE2' || code === 'TE') return true;
   const c = DATA.courses[code] || DATA.courses[canon(code)];
@@ -144,12 +175,12 @@ function compute() {
     if (!code) return;
     const c = course(code);
     const tc = termCode(yi, t);
-    const offered = c && c.offered ? c.offered : '';
-    const wrong = !!offered && offered !== TERM_LETTER[t];
+    const terms = courseTerms(c);
+    const wrong = terms.length > 0 && !terms.includes(TERM_LETTER[t]);
     entries.push({ code, canon: canon(code), course: c, status: wrong ? 'err' : statusOf(r.done), wrong,
       term: tc, order: (yi * 3 + ti) * 100 + ri, yi, t, ri, credits: c ? Number(c.credits) || 0 : 0 });
     if (!c) warnings.push({ kind: 'warn', text: `${code} (${tc}) is not in the course list, so it has no name or credits.` });
-    if (wrong) warnings.push({ kind: 'warn', text: `${code} is scheduled in ${tc}, but it is offered ${offered === 'F' ? 'Fall' : 'Spring'} only.` });
+    if (wrong) warnings.push({ kind: 'warn', text: `${code} is scheduled in ${tc}, but it is offered ${termsText(terms)} only.` });
   })));
   entries.sort((a, b) => a.order - b.order);
 
@@ -1020,19 +1051,23 @@ function sanitizeHTML(html) {
   return t.innerHTML;
 }
 
-const MANUAL = `
+// The editor manual. Rule wording comes from the degree's settings, so it reads right for any program.
+const manualHTML = () => {
+const ru = RU(), sn = esc(shortName()), te = esc(ru.electiveShort), teOne = esc(electiveOne()), grp = esc(ru.groupItem), grps = esc(ru.groupLabel);
+const sub = SR().teSubstitution;
+return `
 <h1>Editor manual</h1>
 <p class="lead">This editor keeps the degree plan tool up to date: catalog years, flow chart boxes, the course list, the elective rules, and the Directions students see. Nothing is uploaded anywhere. Your changes are saved by downloading new files.</p>
 <nav class="toc"><b>Contents</b>
 <a href="#m-files">1. The files</a><a href="#m-tabs">2. The editor tabs</a><a href="#m-year">3. Add a new catalog year</a>
-<a href="#m-boxes">4. Place and edit boxes</a><a href="#m-rules">5. What a box accepts</a><a href="#m-disc">6. Disciplines and technical electives</a>
+<a href="#m-boxes">4. Place and edit boxes</a><a href="#m-rules">5. What a box accepts</a><a href="#m-disc">6. ${grps} and ${esc(ru.electiveLabel.toLowerCase())}</a>
 <a href="#m-courses">7. Courses, offerings and old numbers</a><a href="#m-dirs">8. Edit the Directions</a><a href="#m-publish">9. Save and send out</a>
 <a href="#m-logic">10. How the colors are decided</a><a href="#m-trouble">11. Troubleshooting</a></nav>
 
 <h2 id="m-files">1. The files</h2>
 <table class="mt"><tr><th>File</th><th>Who uses it</th><th>What it has</th></tr>
-<tr><td><b>BSCE_DegreePlan_EDITOR_v…html</b> (editor)</td><td>You</td><td>The plan, plus the Flowcharts, Courses, Directions and Manual tabs.</td></tr>
-<tr><td><b>BSCE_DegreePlan_TEMPLATE_v…html</b> (template)</td><td>Students and advisors</td><td>A blank plan. No editing tabs, so nobody can change the course data by accident.</td></tr>
+<tr><td><b>${sn}_DegreePlan_EDITOR_v…html</b> (editor)</td><td>You</td><td>The plan, plus the Flowcharts, Courses, Directions and Manual tabs.</td></tr>
+<tr><td><b>${sn}_DegreePlan_TEMPLATE_v…html</b> (template)</td><td>Students and advisors</td><td>A blank plan. No editing tabs, so nobody can change the course data by accident.</td></tr>
 <tr><td><b>Smith_2425_DegreePlan_…html</b> (saved plan)</td><td>A student and their advisor</td><td>A copy of the template with one student's plan inside. Double-click to open it.</td></tr></table>
 <p>The flow: you download the <b>template</b> from the editor and send it out. A student fills it in and clicks <b>Save plan</b>, which makes their own plan file. They email that to their advisor, who opens it, makes changes, and saves again. Every save is a new file with the date and time in its name, so earlier versions are kept.</p>
 <p>A web page can't save over itself, so your edits live in the open browser tab until you download them. After an editing session, download <b>both</b> the editor file (to keep) and the template (to send out). The top bar shows <b>Unsaved changes</b> until you download the editor file, and the browser warns you if you try to close the tab before that.</p>
@@ -1040,7 +1075,7 @@ const MANUAL = `
 <h2 id="m-tabs">2. The editor tabs</h2>
 <ul>
 <li><b>Flowcharts</b>: catalog years, disciplines, and the colored boxes for each chart. Work top to bottom.</li>
-<li><b>Courses</b>: the course list (names, credits, Fall/Spring), the technical elective list, and old/new course numbers.</li>
+<li><b>Courses</b>: the course list (names, credits, the terms each runs in), the ${teOne} list, and old/new course numbers.</li>
 <li><b>Directions</b>: the help text students see when they click Directions.</li>
 <li><b>Manual</b>: this page.</li>
 <li><b>Plan (student view)</b>: exactly what students see. Use it to test your changes with a sample plan before you send the file out.</li>
@@ -1080,24 +1115,27 @@ const MANUAL = `
 <tr><td><code>HU1 | HU2</code></td><td><b>|</b> = any one of these</td><td>Colors with whichever one is scheduled</td></tr>
 <tr><td><code>PHYS A212 + PHYS A212L | PHYS A214 + PHYS A214L</code></td><td>Either pair</td><td>Two strips for whichever pair matches best</td></tr>
 <tr><td><code>FA | ART A160</code></td><td>A code or a real course</td><td>Either one colors the Fine Arts box</td></tr></table>
-<p>Codes you can use: <b>FA, HU1, HU2, SS1, SS2, BS, AKNS, TE1, TE2</b>. Course numbers are written like <code>CE A432</code>; the tool also accepts <code>CE 432</code>.</p>
+<p>Placeholder codes such as <b>${te}1</b> and <b>${te}2</b> (and any others in the course list, like gen-ed codes) work too. Course numbers are written like <code>CE A432</code>; the tool also accepts <code>CE 432</code>.</p>
 <p>A <b>Technical elective slot</b> is a different kind of box: it doesn't name a course. Slots fill in order (slot 1 first) with the student's technical electives, in the order they are scheduled.</p>
 
-<h2 id="m-disc">6. Disciplines and technical electives</h2>
-<p>In step 2 of Flowcharts, each discipline has a name and the course numbers in it (Structural has two: <code>CE A432, CE A433</code>). The rules students see:</p>
+<h2 id="m-disc">6. ${grps} and ${esc(ru.electiveLabel.toLowerCase())}</h2>
+<p>In step 2 of Flowcharts, each ${grp} has a name and the course numbers in it (a ${grp} can have more than one course). The rules students see:</p>
 <ul>
-<li>One course in each of <b>4 of the 5</b> disciplines.</li>
-<li>If a student takes all five, the <b>latest-scheduled</b> discipline counts as a technical elective instead.</li>
-<li>If a student takes two courses in one discipline (CE 432 and CE 433), the <b>later</b> one counts as a technical elective.</li>
-<li>Boxes that count as technical electives get a small <b>TE</b> tag.</li>
+<li>One course in each of <b>${pickN()}</b> ${grps.toLowerCase()}.</li>
+<li>If a student covers more ${grps.toLowerCase()} than that, the <b>latest-scheduled</b> one counts as ${teOne} instead.</li>
+<li>If a student takes two courses in one ${grp}, the <b>later</b> one counts as ${teOne}.</li>
+<li>Boxes that count as ${teOne} get a small <b>${te}</b> tag.</li>
 </ul>
-<p>The technical elective slots are then filled, in term order, from: courses ticked <b>TE approved</b> on the Courses tab, the TE1/TE2 codes, and the overflow above. A 300-level or higher CE, ES, ESM, AE or ENGR course that isn't on the list still fills a slot, with a "check with your advisor" warning. More electives than slots are listed as extra in the summary.</p>
+<p>The ${teOne} slots are then filled, in term order, from: courses ticked <b>On elective list</b> on the Courses tab, the ${te}1/${te}2 codes, and the overflow above. A ${esc(ru.electiveMinLevel)}00-level or higher course from ${esc((ru.electiveDepts || []).join(', ') || 'the listed departments')} that isn't on the list still fills a slot, with a "check with your advisor" warning. More electives than slots are listed as extra in the summary.</p>
+${sub ? `<h3>${esc(sub.label || 'Elective substitution')}</h3>
+<p>This degree lets <b>${esc(sub.electives || 3)}</b> ${esc(ru.electiveLabel.toLowerCase())} (${esc(sub.credits || 9)} credits or more), all in the same ${grp}, replace one ${grp} course. A student who has one ${grp} short of ${pickN()} and three electives in one ${grp} sees the requirement as met, with this note: <i>${esc(sub.note || '')}</i></p>
+<p>For this to work, each elective needs its ${grp} set in the <b>Elective ${grp}</b> column on the Courses tab. A second course in a ${grp} (one that overflows into the electives) belongs to that ${grp} automatically.</p>` : ''}
 
 <h2 id="m-courses">7. Courses, offerings and old numbers</h2>
 <ul>
 <li><b>Add course</b>: type the number and click Add course, then fill in the name and credits.</li>
-<li><b>Offered</b>: set Fall only or Spring only to turn a box <b>black</b> when a student puts it in the wrong term. Leave Fall &amp; Spring when it doesn't matter.</li>
-<li><b>TE approved</b>: tick to put a course on the technical elective list.</li>
+<li><b>Fall, Spring, Summer</b>: tick every term the course runs in. If a student schedules it in a term that isn't ticked, its box turns <b>black</b> and they see a warning. Summer is off unless you tick it, so tick Summer for each course that runs in the summer. A course with no terms ticked is never flagged.</li>
+<li><b>On elective list</b>: tick to put a course on the ${teOne} list.</li>
 <li><b>Equivalent course numbers</b>: one group per line, like <code>CE A410 = CE A422</code>. The first number is the one used on the chart; the others count for the same box. Use this when a course is renumbered.</li>
 <li>The course list is shared by every catalog year.</li>
 </ul>
@@ -1120,7 +1158,7 @@ const MANUAL = `
 <li>Each course a student enters gets a term code (F24, S25, R25 for summer) from the First Fall year.</li>
 <li>Each box takes the matching courses. If the same course is entered twice, only the latest one counts, and the student sees a warning.</li>
 <li>Color: <b>green</b> X (completed), <b>yellow</b> IP (in progress), <b>red</b> planned, <b>black</b> scheduled in a term it isn't offered.</li>
-<li>Then the discipline and technical elective rules from section 6 run.</li>
+<li>Then the ${grp} and ${teOne} rules from section 6 run.</li>
 <li>Courses that don't belong to any box are listed under the requirement summary as "Not on this flow chart".</li>
 </ol>
 
@@ -1128,10 +1166,11 @@ const MANUAL = `
 <table class="mt"><tr><th>Problem</th><th>Fix</th></tr>
 <tr><td>A course doesn't color its box</td><td>Check the box accepts that exact number (section 5), or add the old number as an equivalent (section 7).</td></tr>
 <tr><td>"Not in course list"</td><td>Add the course on the Courses tab.</td></tr>
-<tr><td>A box is black for no reason</td><td>Check the course's Offered setting on the Courses tab.</td></tr>
+<tr><td>A box is black for no reason</td><td>Check which terms are ticked for that course on the Courses tab. A course in a summer term needs Summer ticked.</td></tr>
 <tr><td>The colored cover is offset</td><td>Select the box in step 3 and drag or nudge it.</td></tr>
 <tr><td>My changes are gone</td><td>They were not downloaded. Always download the editor file before closing.</td></tr>
 <tr><td>Students can't open the file from email</td><td>Zip it, or share it from a drive or website.</td></tr></table>`;
+};
 
 function refreshStep2() {
   const s2 = sheets.flowcharts && sheets.flowcharts._step2; if (!s2) return;
@@ -1140,9 +1179,9 @@ function refreshStep2() {
   p.textContent = `Students take one course in ${pickN()} of these groups. An extra ${RU().groupItem}, or a second course in the same ${RU().groupItem}, counts as ${electiveOne()}.` + (PROGRAM_TAB ? ' Remove all rows if your program has no such rule.' : '');
 }
 async function importCourses(after) {
-  const ta = el('textarea', { class: 'dlg-input', rows: 10, placeholder: 'CE A101, Intro to Civil Engineering, 3, F\nCE A454, Timber Design, 3, , yes' });
+  const ta = el('textarea', { class: 'dlg-input', rows: 10, placeholder: 'CE A101, Intro to Civil Engineering, 3, F\nES A209, Statics, 3, FSR\nCE A454, Timber Design, 3, , yes' });
   const ok = await dialog({ title: 'Import courses', wide: true, focus: ta,
-    body: [el('p', null, 'Paste one course per line: number, name, credits, offered (F, S or blank), on elective list (yes or blank). Commas or tabs both work, so you can paste straight from a spreadsheet. Existing courses with the same number are updated.'), ta],
+    body: [el('p', null, 'Paste one course per line: number, name, credits, terms offered (F, S and R for summer, e.g. FS or "Spring Summer"; blank = Fall and Spring), on elective list (yes or blank). Commas or tabs both work, so you can paste straight from a spreadsheet. Existing courses with the same number are updated.'), ta],
     buttons: [{ label: 'Cancel', value: false }, { label: 'Import', value: true, primary: true }] });
   if (!ok) return;
   let n = 0;
@@ -1151,7 +1190,7 @@ async function importCourses(after) {
     const code = normCode(parts[0]); if (!code) continue;
     const c = DATA.courses[code] || (DATA.courses[code] = {});
     c.name = parts[1] || c.name || ''; c.credits = Number(parts[2]) || c.credits || 0;
-    const off = (parts[3] || '').toUpperCase(); c.offered = off === 'F' || off === 'S' ? off : '';
+    setCourseTerms(c, parseTerms(parts[3]));
     if (/^(y|yes|x|true|1)$/i.test(parts[4] || '')) c.te = true;
     n++;
   }
@@ -1220,18 +1259,18 @@ function setupEditor() {
   const tbody = el('tbody');
   const eqArea = el('textarea', { rows: 8, oninput: () => { DATA.equivalents = eqArea.value.split('\n').map(l => l.split('=').map(normCode).filter(Boolean)).filter(g => g.length > 1); rebuildCanon(); markDirty(); update(); } });
   cs.append(el('div', { class: 'ed-page' },
-    el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Offered sets the black wrong-semester check; "On elective list" puts a course on the ${electiveOne()} list.`),
+    el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. "On elective list" puts a course on the ${electiveOne()} list.`),
       el('div', { class: 'toolbar' }, filter, newCode, el('button', { onclick: () => {
         const c = normCode(newCode.value); if (!c) return;
         if (DATA.courses[c]) { banner(c + ' is already in the list.', true); return; }
-        DATA.courses[c] = { name: '', offered: '', credits: 3 }; newCode.value = ''; markDirty(); fillDatalist(); filter.value = c; renderCourses();
+        DATA.courses[c] = { name: '', terms: ['F', 'S'], credits: 3 }; newCode.value = ''; markDirty(); fillDatalist(); filter.value = c; renderCourses();
       } }, 'Add course'), ...(PROGRAM_TAB ? [el('span', { class: 'sep' }),
       el('button', { onclick: () => importCourses(renderCourses) }, 'Import courses…'),
       el('button', { class: 'quiet', onclick: async () => {
         const ok = await dialog({ icon: 'warn', title: 'Remove every course?', body: `All ${Object.keys(DATA.courses).length} courses will be removed. Use this when starting a different program, then import your own list.`, buttons: [{ label: 'Cancel', value: false }, { label: 'Remove all', value: true, danger: true, focus: true }] });
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
-      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', null, 'Course'), el('th', null, 'Name'), el('th', null, 'Offered'), el('th', null, 'Credits'), el('th', null, 'On elective list'), el('th', null, ''))), tbody)),
+      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', null, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', null, 'Credits'), el('th', null, 'On elective list'), el('th', null, ''))), tbody)),
     el('section', { class: 'step' }, step('B', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
   function renderCourses() {
@@ -1240,12 +1279,12 @@ function setupEditor() {
     for (const k of Object.keys(DATA.courses).sort()) {
       const c = DATA.courses[k];
       if (q && !k.includes(q) && !(c.name || '').toUpperCase().includes(q)) continue;
-      const off = el('select', { onchange: () => { c.offered = off.value; markDirty(); update(); } }, el('option', { value: '' }, 'Fall & Spring'), el('option', { value: 'F' }, 'Fall only'), el('option', { value: 'S' }, 'Spring only'));
-      off.value = c.offered || '';
+      const termBox = t => el('td', { class: 'chk' }, el('input', { type: 'checkbox', title: `${k} runs in ${TERM_WORD[t]}`, checked: courseTerms(c).includes(t),
+        onchange: e => { const now = courseTerms(c).filter(x => x !== t); if (e.target.checked) now.push(t); setCourseTerms(c, now); markDirty(); update(); } }));
       tbody.append(el('tr', null,
         el('td', null, k),
         el('td', null, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
-        el('td', null, off),
+        termBox('F'), termBox('S'), termBox('R'),
         el('td', null, el('input', { type: 'number', value: c.credits, min: 0, step: 1, style: { width: '60px' }, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
         el('td', null, el('button', { onclick: async () => {
@@ -1291,7 +1330,7 @@ function setupEditor() {
 
   /* Manual sheet */
   const ms = addSheet('manual', 'Manual');
-  const man = el('article', { class: 'manual', html: MANUAL });
+  const man = el('article', { class: 'manual', html: manualHTML() });
   man.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); const t = man.querySelector(a.getAttribute('href')); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 64, behavior: 'smooth' }); } });
   ms.append(el('div', { class: 'ed-page' }, man));
 
