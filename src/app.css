@@ -342,3 +342,5 @@ body.has-tabs .plan-split{bottom:34px}
 .pf input{border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:#fff}
 .pf small{color:var(--muted);font-size:11.5px}
 .modal textarea.dlg-input{width:100%;font-family:Consolas,monospace;font-size:12px}
+/* No catalog year yet (blank base editor): hide the empty chart image instead of showing a broken-image icon. */
+img:not([src]){display:none}

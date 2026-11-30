@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "toolVersion": "7.2",
+  "updated": "2026-11-30",
+  "program": {
+    "university": "University name",
+    "college": "College name",
+    "formTitle": "Degree Plan Form",
+    "degree": "Degree name",
+    "short": "New"
+  },
+  "rules": {
+    "groupLabel": "Groups",
+    "groupItem": "group",
+    "groupPick": 0,
+    "electiveLabel": "Electives",
+    "electiveShort": "EL",
+    "electiveDepts": [],
+    "electiveMinLevel": 3
+  },
+  "specialRules": {},
+  "defaultCatalog": "",
+  "equivalents": [],
+  "courses": {},
+  "catalogs": {}
+}

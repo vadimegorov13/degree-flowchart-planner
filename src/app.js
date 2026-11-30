@@ -16,16 +16,22 @@ const TERMS = ['fall', 'spring', 'summer'];
 const TERM_NAME = { fall: 'Fall', spring: 'Spring', summer: 'Summer' };
 const TERM_LETTER = { fall: 'F', spring: 'S', summer: 'R' };
 const ROWS = 6, YEARS = 6;
-const STORE_KEY = 'bsce-degree-plan-autosave-v1';
-// Program names and rule settings. Defaults are UAA's BSCE; the editor's Program tab changes them.
-DATA.program = Object.assign({ university: 'UNIVERSITY OF ALASKA ANCHORAGE', college: 'College of Engineering', formTitle: 'Civil Engineering - Degree Plan Form',
-  degree: 'Bachelor of Science in Civil Engineering', short: 'BSCE' }, DATA.program || {});
-DATA.rules = Object.assign({ groupLabel: 'Disciplines', groupItem: 'discipline', groupPick: 4, electiveLabel: 'Technical electives', electiveShort: 'TE',
-  electiveDepts: ['CE', 'ES', 'ESM', 'AE', 'ENGR'], electiveMinLevel: 3 }, DATA.rules || {});
-const PG = () => DATA.program, RU = () => DATA.rules;
+// Program names and rule settings come from the degree folder's program.json; these generic defaults fill any gaps.
+DATA.program = Object.assign({ university: 'University', college: 'College', formTitle: 'Degree Plan Form', degree: 'Degree', short: 'Degree' }, DATA.program || {});
+DATA.rules = Object.assign({ groupLabel: 'Groups', groupItem: 'group', groupPick: 0, electiveLabel: 'Electives', electiveShort: 'EL',
+  electiveDepts: [], electiveMinLevel: 3 }, DATA.rules || {});
+DATA.courses = DATA.courses || {};
+DATA.catalogs = DATA.catalogs || {};
+// Rules that only some degrees use, switched on in program.json (for example teSubstitution for UAA BSCE's footnote 3).
+DATA.specialRules = DATA.specialRules || {};
+const PG = () => DATA.program, RU = () => DATA.rules, SR = () => DATA.specialRules;
 const pickN = () => Math.max(0, Number(RU().groupPick) || 0);
 const electiveOne = () => String(RU().electiveLabel || 'elective').replace(/s$/i, '').toLowerCase();
 const shortName = () => String(PG().short || 'Degree').replace(/[^A-Za-z0-9_-]+/g, '') || 'Degree';
+// One autosave slot per degree. Files before 7.2 used a single BSCE key, still read as a fallback.
+const STORE_KEY = shortName().toLowerCase() + '-degree-plan-autosave-v1';
+const OLD_STORE_KEY = 'bsce-degree-plan-autosave-v1';
+const PLAN_KIND = 'degree-plan', OLD_PLAN_KIND = 'bsce-degree-plan';
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 
 let editorDirty = false;
@@ -50,8 +56,8 @@ const el = (tag, attrs, ...kids) => {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function store(get, val) {
   try {
-    if (get) return localStorage.getItem(STORE_KEY);
-    if (val === null) localStorage.removeItem(STORE_KEY);
+    if (get) return localStorage.getItem(STORE_KEY) || (shortName() === 'BSCE' ? localStorage.getItem(OLD_STORE_KEY) : null);
+    if (val === null) { localStorage.removeItem(STORE_KEY); if (shortName() === 'BSCE') localStorage.removeItem(OLD_STORE_KEY); }
     else localStorage.setItem(STORE_KEY, val);
   } catch (e) { return null; }
 }
@@ -283,29 +289,23 @@ function dialog(opts) {
   });
 }
 
+// Generic help text. A degree folder can ship its own (directions.html), which the build embeds as DATA.directionsDefault.
 const DIRECTIONS = `
 <p>Fill in the light grey boxes. Everything else updates on its own.</p>
 <ol>
 <li><b>Name, ID, Advisor, Date.</b> These print on your plan and are saved in your plan file only.</li>
-<li><b>Catalog Year</b>, for example 2024–2025. The matching flow chart appears on the left. Charts for 2020–21 through 2026–27 are included.</li>
+<li><b>Catalog Year</b>, the year you entered the program. The matching flow chart appears on the left.</li>
 <li><b>First Fall year</b>, in the top Fall Semester heading. It fills in from the catalog year; change it if you started a different year. The other years follow.</li>
-<li><b>Class:</b> type the course number for each term, for example <code>ES A331</code> or <code>CE A432</code>. <code>CE 432</code> and <code>ce432</code> also work. The name and credits fill in.</li>
+<li><b>Class:</b> type the course number for each term. Spaces and the campus letter are optional, so <code>ABC 101</code> and <code>abc101</code> also work. The name and credits fill in.</li>
 <li><b>Completed:</b> <b>X</b> = completed (green on the chart), <b>IP</b> = in progress (yellow), blank = planned (red).</li>
 </ol>
 <h3>On the flow chart</h3>
 <ul>
-<li>Each course you schedule covers its box and shows the term, for example <b>F24</b>.</li>
-<li><b>Black</b> means the course is in a term it isn't offered, such as a Spring-only class in the Fall.</li>
+<li>Each course you schedule covers its box and shows the term, for example <b>F24</b> (Fall), <b>S25</b> (Spring) or <b>R25</b> (Summer).</li>
+<li><b>Black</b> means the course is in a term it isn't offered, such as a Spring-only class in the Fall, or a class that doesn't run in the summer.</li>
 <li>Untick <b>Colored boxes</b> to read the course numbers while you fill in, then tick it to check that every box is covered.</li>
 <li><b>Zoom the chart:</b> hold Ctrl (⌘ on a Mac) and scroll over it, or use the <b>−</b> / <b>+</b> buttons. Drag to move around. <b>Fit height</b> shows the whole chart again, and <b>Full screen</b> opens it large.</li>
 <li>The chart and your plan scroll separately. Drag the handle between them to make the chart wider.</li>
-</ul>
-<h3>Electives and codes</h3>
-<ul>
-<li><b>FA, HU1, HU2, SS1, SS2</b> fill the Fine Arts, Humanities and Social Science boxes; <b>BS</b> is Basic Science; <b>AKNS</b> is Alaska Native Studies.</li>
-<li><b>Technical electives:</b> type the real course number (for example <code>CE A454</code>). <b>TE1</b> and <b>TE2</b> still work as placeholders. Electives fill the TE boxes in term order, and each box shows its course.</li>
-<li><b>Disciplines:</b> one course in four of the five (Environmental, Transportation, Geotechnical, Structural, Water Resources). If you take all five, the latest one counts as a technical elective. If you take both CE 432 and CE 433, the later one does. Those boxes show a <b>TE</b> tag.</li>
-<li>Enter separately-enrolled labs (Chemistry, Physics) on their own row. Labs that come with the lecture (CE 334, GEO 155, older ES 341) don't need a row.</li>
 </ul>
 <h3>Rows, years and summer</h3>
 <ul>
@@ -321,8 +321,9 @@ const DIRECTIONS = `
 <li><b>Print</b> gives two pages: the flow chart on one page, then your semester plan and requirement summary.</li>
 <li>Nothing is sent over the internet.</li>
 </ul>`;
+const defaultDirections = () => DATA.directionsDefault || DIRECTIONS;
 function showDirections() {
-  return dialog({ title: 'Directions', wide: true, body: DATA.directions || DIRECTIONS, buttons: [{ label: 'Close', value: true, primary: true }] });
+  return dialog({ title: 'Directions', wide: true, body: DATA.directions || defaultDirections(), buttons: [{ label: 'Close', value: true, primary: true }] });
 }
 
 /* ---------- Unsaved changes ---------- */
@@ -700,10 +701,11 @@ function renderSummary(res, target) {
     teChips.push(el('span', { class: 'chip' + (p ? ' te' : '') }, `${RU().electiveShort}${i + 1}: ` + (p ? `${p.entry.code} (${p.entry.term})${p.why ? ', ' + p.why : ''}` : 'open')));
   }
   const need = Math.min(pickN(), res.discNames.length);
-  target.append(el('h3', null, 'Requirement summary'),
+  // el() skips null children; native append() would print them as "null".
+  target.append(el('div', null, el('h3', null, 'Requirement summary'),
     res.discNames.length ? el('div', { class: 'sum-row' }, el('b', null, `${RU().groupLabel} (${need} of ${res.discNames.length})`), el('span', { class: 'cnt ' + (nDisc >= need ? 'ok' : 'bad') }, `${nDisc} of ${need}`), el('span', null, discChips)) : null,
     res.teSlots ? el('div', { class: 'sum-row' }, el('b', null, RU().electiveLabel), el('span', { class: 'cnt ' + (res.teAssigned.length >= res.teSlots ? 'ok' : 'bad') }, `${res.teAssigned.length} of ${res.teSlots}`), el('span', null, teChips)) : null,
-    el('div', { class: 'sum-row' }, el('b', null, 'Total credits planned'), el('span', { class: 'cnt' }, String(res.credits))));
+    el('div', { class: 'sum-row' }, el('b', null, 'Total credits planned'), el('span', { class: 'cnt' }, String(res.credits)))));
   if (res.warnings.length) target.append(el('ul', { class: 'warnings' }, res.warnings.map(w => el('li', { class: w.kind }, w.text))));
 }
 
@@ -865,11 +867,11 @@ window.addEventListener('beforeprint', buildPrintView);
 /* ---------- Saving ---------- */
 // Saving makes a new copy of this tool with the plan built in. Each save is a new file, so earlier versions are kept.
 function planPayload() {
-  return { kind: 'bsce-degree-plan', schema: 1, savedWith: DATA.toolVersion, savedAt: new Date().toISOString(), plan };
+  return { kind: PLAN_KIND, program: PG().short, schema: 1, savedWith: DATA.toolVersion, savedAt: new Date().toISOString(), plan };
 }
 function saveAuto() {
   if (EDITOR || EMBED) return;
-  store(false, JSON.stringify({ kind: 'bsce-degree-plan', schema: 1, plan, dirty: planDirty }));
+  store(false, JSON.stringify({ kind: PLAN_KIND, program: PG().short, schema: 1, plan, dirty: planDirty }));
 }
 function defaultFileName() {
   const who = (plan.name || 'Student').trim().split(/\s+/).pop().replace(/[^A-Za-z0-9_-]/g, '') || 'Student';
@@ -903,7 +905,7 @@ function readPlanText(text) {
 }
 function loadPlanObject(obj, quiet, dirty) {
   const p = obj && obj.plan;
-  if (!p || obj.kind !== 'bsce-degree-plan' || !Array.isArray(p.years)) throw new Error('This is not a degree plan file.');
+  if (!p || (obj.kind !== PLAN_KIND && obj.kind !== OLD_PLAN_KIND) || !Array.isArray(p.years)) throw new Error('This is not a degree plan file.');
   const base = emptyPlan(p.catalog);
   plan = Object.assign(base, p);
   plan.years = p.years.map(y => { const o = {}; TERMS.forEach(t => { o[t] = (y[t] || []).map(r => ({ code: r.code || '', done: r.done || '' })); }); const n = Math.max(1, ...TERMS.map(t => o[t].length)); TERMS.forEach(t => { while (o[t].length < n) o[t].push(blankRow()); }); return o; });
@@ -922,7 +924,10 @@ function openPlanFile() {
     try {
       const obj = readPlanText(rd.result);
       loadPlanObject(obj); setPlanDirty(true);
-      banner(`Opened ${f.name}` + (obj.savedWith && obj.savedWith !== DATA.toolVersion ? ` (saved with version ${obj.savedWith}; it now uses version ${DATA.toolVersion}).` : '.') + ' Save to keep it in this version.');
+      // Plans from before 7.2 have no program field; they were all BSCE.
+      const from = obj.program || (obj.kind === OLD_PLAN_KIND ? 'BSCE' : '');
+      if (from && from !== PG().short) banner(`Opened ${f.name}, a ${from} plan, in this ${PG().short} file. Courses that aren't in this degree's list show as "Not in course list".`, true);
+      else banner(`Opened ${f.name}` + (obj.savedWith && obj.savedWith !== DATA.toolVersion ? ` (saved with version ${obj.savedWith}; it now uses version ${DATA.toolVersion}).` : '.') + ' Save to keep it in this version.');
     }
     catch (e) { dialog({ icon: 'warn', title: "Couldn't open that file", body: esc(e.message), buttons: [{ label: 'OK', value: true, primary: true }] }); }
     fileInput.value = '';
@@ -1254,7 +1259,7 @@ function setupEditor() {
   /* Directions sheet */
   const ds = addSheet('directions', 'Directions');
   const ed = el('div', { class: 'rte', contenteditable: 'true', spellcheck: 'true', 'aria-label': 'Directions text' });
-  ed.innerHTML = DATA.directions || DIRECTIONS;
+  ed.innerHTML = DATA.directions || defaultDirections();
   const saveDirs = () => { DATA.directions = sanitizeHTML(ed.innerHTML); markDirty(); };
   ed.addEventListener('input', saveDirs);
   ed.addEventListener('paste', e => { e.preventDefault(); const txt = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, txt); });
@@ -1280,7 +1285,7 @@ function setupEditor() {
       el('button', { onclick: showDirections }, 'Preview'),
       el('button', { class: 'quiet', onclick: async () => {
         const ok = await dialog({ icon: 'warn', title: 'Reset the directions?', body: 'This replaces your edited text with the original directions.', buttons: [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, danger: true, focus: true }] });
-        if (ok) { ed.innerHTML = DIRECTIONS; delete DATA.directions; markDirty(); }
+        if (ok) { ed.innerHTML = defaultDirections(); delete DATA.directions; markDirty(); }
       } }, 'Reset to default')),
     ed)));
 
@@ -1309,8 +1314,14 @@ function renderEditorStage() {
   const keys = Object.keys(DATA.catalogs).sort();
   if (!edCat || !DATA.catalogs[edCat]) edCat = DATA.catalogs[plan.catalog] ? plan.catalog : keys[keys.length - 1];
   const cat = DATA.catalogs[edCat];
-  if (edImg.getAttribute('src') !== cat.image) edImg.src = cat.image;
   edLayer.innerHTML = '';
+  if (!cat) {
+    // No catalog years yet (the blank base editor): only the Add catalog year button is useful.
+    edImg.removeAttribute('src');
+    renderBoxPanel(); renderDiscPanel(); renderYearPanel();
+    return;
+  }
+  if (edImg.getAttribute('src') !== cat.image) edImg.src = cat.image;
   cat.boxes.forEach((b, i) => {
     const lab = b.te ? `${RU().electiveShort} slot ${b.te}` : reqText(b.req || []) || '(empty)';
     const d = el('div', { class: 'ebox' + (b.te ? ' te' : '') + (i === edSel ? ' sel' : ''), 'data-i': i, title: lab,
@@ -1436,14 +1447,22 @@ async function addYearDialog() {
     const src0 = DATA.catalogs[from.value];
     const boxes = src0 ? JSON.parse(JSON.stringify(src0.boxes)).map(b => { const sx = w / src0.width, sy = h / src0.height; return Object.assign(b, { x: Math.round(b.x * sx), y: Math.round(b.y * sy), w: Math.round(b.w * sx), h: Math.round(b.h * sy) }); }) : [];
     DATA.catalogs[k] = { label: label.value.trim() || k, startYear: 2000 + Number(k.slice(0, 2)), image: src, width: w, height: h, boxes,
-      disciplines: JSON.parse(JSON.stringify((src0 || DATA.catalogs[edCat]).disciplines || [])) };
-    edCat = k; edSel = -1; markDirty(); renderHeader(); renderEditorStage();
+      disciplines: JSON.parse(JSON.stringify(((src0 || DATA.catalogs[edCat]) || {}).disciplines || [])) };
+    // The first catalog year in a new degree becomes the default, and the open plan uses it.
+    if (!DATA.catalogs[DATA.defaultCatalog]) DATA.defaultCatalog = k;
+    if (!DATA.catalogs[plan.catalog]) { plan.catalog = k; plan.startYear = DATA.catalogs[k].startYear; }
+    edCat = k; edSel = -1; markDirty(); renderHeader(); renderEditorStage(); renderChart(); update();
     banner(`Added catalog year ${DATA.catalogs[k].label}. Check the disciplines and move the boxes to match the new chart.`);
   });
 }
 function renderYearPanel() {
   yearCard.innerHTML = '';
-  const cat = DATA.catalogs[edCat]; if (!cat) return;
+  const cat = DATA.catalogs[edCat];
+  if (!cat) {
+    yearCard.append(el('div', { class: 'year-row' }, el('p', { class: 'note' }, 'No catalog years yet. Add one with its flow chart image to start placing boxes.'),
+      el('div', { class: 'year-actions' }, el('button', { class: 'primary', onclick: addYearDialog }, '+ Add catalog year'))));
+    return;
+  }
   const keys = Object.keys(DATA.catalogs).sort();
   const sel = el('select', { class: 'year-select', onchange: () => { edCat = sel.value; edSel = -1; renderEditorStage(); } });
   keys.forEach(k => sel.append(el('option', { value: k }, DATA.catalogs[k].label)));
