@@ -69,6 +69,7 @@ const ICONS = {
   restore: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18z',
   trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
   plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
 };
 function icon(name) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -649,13 +650,21 @@ const legendHTML = () => el('div', { class: 'legend' },
 const summary = el('div', { class: 'summary' });
 const chartTitle = el('span', { class: 'chart-title' }, '');
 const zoomPct = el('span', { class: 'zoom-pct' }, '100%');
-const TIP_KEY = 'bsce-degree-plan-chart-tip-hidden';
-const tip = el('div', { class: 'chart-tip' },
-  el('div', null, el('b', null, 'Tip: '), 'hold ', el('b', null, 'Ctrl'), ' (', el('b', null, '⌘'), ' on a Mac) and scroll over the chart to zoom it. Drag to move around, double-click to zoom in. Drag the handle on the right edge to make the chart wider.'),
-  el('button', { class: 'small', 'aria-label': 'Hide tip', onclick: () => { tip.hidden = true; try { localStorage.setItem(TIP_KEY, '1'); } catch (e) { /* ignore */ } fitHeight(); } }, '×'));
-try { if (localStorage.getItem(TIP_KEY)) tip.hidden = true; } catch (e) { /* ignore */ }
+// The color key and the zoom tips live behind an info button, so the chart gets the space.
+const infoPop = el('div', { class: 'info-pop', role: 'dialog', 'aria-label': 'Color key and tips', hidden: true },
+  el('h4', null, 'Color key'), legendHTML(),
+  el('h4', null, 'Moving around'),
+  el('ul', null,
+    el('li', null, 'Hold ', el('b', null, 'Ctrl'), ' (', el('b', null, '⌘'), ' on a Mac) and scroll over the chart to zoom.'),
+    el('li', null, 'Drag to move around; double-click to zoom in.'),
+    el('li', null, 'Drag the handle on the right edge to make the chart wider.')));
+const infoBtn = el('button', { class: 'icon-btn info-btn', title: 'Color key and tips', 'aria-label': 'Color key and tips', 'aria-expanded': 'false',
+  onclick: e => { e.stopPropagation(); setInfo(infoPop.hidden); } }, icon('info'));
+function setInfo(open) { infoPop.hidden = !open; infoBtn.setAttribute('aria-expanded', String(open)); infoBtn.classList.toggle('on', open); }
+document.addEventListener('click', e => { if (!infoPop.hidden && !infoPop.contains(e.target)) setInfo(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoPop.hidden) setInfo(false); });
 chartWrap.append(
-  el('div', { class: 'pane-head' }, chartTitle,
+  el('div', { class: 'pane-head' }, chartTitle, infoBtn,
     el('label', { class: 'cov-toggle', title: 'Turn off to read the course numbers under the colored boxes' }, chkCovers, 'Colored boxes'),
     el('span', { class: 'sep' }),
     el('button', { class: 'small', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.2) }, '−'), zoomPct,
@@ -663,7 +672,7 @@ chartWrap.append(
     el('button', { class: 'small', onclick: () => fitHeight() }, 'Fit height'),
     el('button', { class: 'small', onclick: () => fitWidth() }, 'Fit width'),
     el('button', { class: 'small', onclick: () => showFullChart(plan.catalog, false) }, 'Full screen')),
-  tip, viewport, legendHTML());
+  infoPop, viewport);
 rightCol.append(formHead, summary, gridWrap);
 
 /* Chart zoom and pan, inside its own pane. zoom = screen pixels per chart pixel. */
@@ -1409,7 +1418,7 @@ function setupEditor() {
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
       el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', { class: 'w-code' }, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr' }, 'Credits'), el('th', { class: 'w-te' }, 'On elective list'),
-        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', null, '')), filterRow), tbody)),
+        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', { class: 'row-act' }, '')), filterRow), tbody)),
     el('section', { class: 'step' }, step('B', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
   // Group names used by any catalog year, for the Elective group column.

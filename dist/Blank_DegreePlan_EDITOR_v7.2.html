@@ -102,8 +102,8 @@ body.has-tabs .app{padding-bottom:64px}
 .hdr-date{display:flex;justify-content:center;gap:6px;align-items:center;margin-top:12px}
 .hdr-date input{width:180px}
 .form-head .hl{text-align:right;font-size:14px}
-.form-head input,.form-head select{background:var(--input);border:1px solid transparent;padding:4px 8px;height:30px;font-size:14px;border-radius:0}
-.form-head input:hover,.form-head select:hover{border-color:var(--line)}
+.form-head input,.form-head select{background:var(--input);border:1px solid #aeb5bb;padding:4px 8px;height:30px;font-size:14px;border-radius:0}
+.form-head input:hover,.form-head select:hover{border-color:#8e979e}
 .form-head input:focus,.form-head select:focus{background:#fff;border-color:var(--accent);box-shadow:var(--ring);outline:none}
 .form-head select{text-align:center}
 .plan-layout{display:flex;gap:16px;align-items:flex-start}
@@ -115,15 +115,15 @@ body.has-tabs .app{padding-bottom:64px}
 /* Term grid */
 table.year{border-collapse:collapse;table-layout:fixed;background:var(--paper);margin-bottom:6px;border:1px solid var(--line)}
 table.year th,table.year td{border:1px solid var(--line-soft);padding:0;height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-table.year .term-h th{background:var(--head);color:var(--head-ink);font-weight:700;padding:3px 6px;text-align:left}
+table.year .term-h th{background:var(--head);color:var(--head-ink);font-weight:700;padding:3px 6px;text-align:left;white-space:nowrap}
 table.year .term-h .yr-lbl{display:inline-block;margin-left:10px;min-width:54px;border-bottom:1px solid rgba(255,255,255,.7);text-align:center}
-table.year .term-h .yr-in{width:64px;height:20px;margin-left:10px;border:none;border-bottom:1px solid #fff;background:#fff3c4;color:var(--ink);text-align:center;font-weight:700;padding:0 2px}
+table.year .term-h .yr-in{display:inline-block;width:64px;height:20px;margin-left:10px;border:none;border-bottom:1px solid #fff;background:#fff3c4;color:var(--ink);text-align:center;font-weight:700;padding:0 2px}
 table.year .col-h th{background:#fff;color:var(--muted);font-weight:600;padding:4px 6px;font-size:11.5px;border-bottom:1px solid var(--line)}
 table.year td.gap,table.year th.gap{border:0;background:var(--page)}
-table.year input{width:100%;height:27px;border:1px solid transparent;border-radius:0;background:var(--input);padding:0 6px;min-width:0}
-table.year input:hover{border-color:var(--line)}
-table.year input:focus{background:var(--input-focus);border-color:var(--accent);box-shadow:var(--ring);outline:none}
-table.year td.c-code,table.year td.c-done{padding:0 2px}
+/* Editable cells: the gray fills the whole cell, edge to edge, like the original spreadsheet. */
+table.year input{display:block;width:100%;height:28px;border:0;border-radius:0;background:#e7e6e6;padding:0 6px;min-width:0}
+table.year input:focus{background:#fff7d6;box-shadow:inset 0 0 0 2px var(--accent);outline:none}
+table.year td.c-code,table.year td.c-done{padding:0}
 /* Course names wrap onto a second line instead of being cut off. */
 table.year td.c-name{padding:2px 8px;white-space:normal;line-height:1.2;font-size:12.5px}
 table.year td.c-cr{text-align:center}
@@ -294,7 +294,7 @@ button.small{font-size:12px;padding:2px 9px}
 .step{background:var(--paper);border-radius:0;border:1px solid var(--line);padding:16px 20px 18px}
 .step-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
 .step-head h2{margin:2px 0 2px;font-size:17px;color:var(--ink)}
-.step-head p{margin:0;color:var(--muted);max-width:900px}
+.step-head p{margin:0;color:var(--muted)}
 .step-n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
 .year-row{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
 .year-row label{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:12px}
@@ -399,7 +399,7 @@ table.courses td input:focus,table.courses td select:focus{border-color:var(--ac
 /* Dropdowns: no native gray box, just text and a small chevron. */
 table.courses select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2380868b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 8px center!important;background-size:10px 7px!important;padding-right:24px!important;cursor:pointer}
 table.courses .col-filter{width:100%;min-width:0;font-size:12.5px;padding:5px 9px;height:30px;font-weight:400;color:var(--ink)}
-table.courses .row-act{width:56px;text-align:right}
+table.courses .row-act{width:60px;text-align:center;padding:2px}
 .icon-btn.del{color:#a0a6ab;opacity:.55}
 table.courses tr:hover .icon-btn.del{opacity:1}
 .icon-btn.del:hover:not(:disabled){color:var(--danger);background:#fdeceb}
@@ -409,6 +409,15 @@ table.courses tr.new-row td{background:#fffbea}
 table.courses tr.new-row input.new-code{width:100%;font-weight:700;border-color:var(--accent);background:#fff}
 table.courses td.hint{color:var(--muted);font-size:12px}
 .disc-table tr:hover .icon-btn.del{opacity:1}
+/* Chart pane: color key and tips open from the info button. */
+.chart-pane{position:relative}
+.info-btn{width:28px;height:28px;color:var(--accent)}
+.info-btn.on{background:#e3ece7}
+.info-pop{position:absolute;top:42px;left:8px;z-index:6;width:330px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.14);padding:10px 14px 12px;font-size:12.5px}
+.info-pop h4{margin:4px 0 6px;font-size:12px;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+.info-pop h4 + .legend{margin:0 0 8px;padding:0;border:0;display:grid;grid-template-columns:1fr;gap:5px}
+.info-pop ul{margin:0;padding-left:18px}
+.info-pop li{margin:3px 0}
 </style></head><body><script type="application/json" id="dp-mode">{"editor": true, "programTab": true}</script><script type="application/json" id="dp-data">{"schema": 1, "toolVersion": "7.2", "updated": "2026-11-30", "program": {"university": "University name", "college": "College name", "formTitle": "Degree Plan Form", "degree": "Degree name", "short": "New"}, "rules": {"groupLabel": "Groups", "groupItem": "group", "groupPick": 0, "electiveLabel": "Electives", "electiveShort": "EL", "electiveDepts": [], "electiveMinLevel": 3}, "specialRules": {}, "defaultCatalog": "", "equivalents": [], "courses": {}, "catalogs": {}}</script><script id="dp-app">(function () {
 'use strict';
 
@@ -480,6 +489,7 @@ const ICONS = {
   restore: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18z',
   trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
   plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
 };
 function icon(name) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -1060,13 +1070,21 @@ const legendHTML = () => el('div', { class: 'legend' },
 const summary = el('div', { class: 'summary' });
 const chartTitle = el('span', { class: 'chart-title' }, '');
 const zoomPct = el('span', { class: 'zoom-pct' }, '100%');
-const TIP_KEY = 'bsce-degree-plan-chart-tip-hidden';
-const tip = el('div', { class: 'chart-tip' },
-  el('div', null, el('b', null, 'Tip: '), 'hold ', el('b', null, 'Ctrl'), ' (', el('b', null, '⌘'), ' on a Mac) and scroll over the chart to zoom it. Drag to move around, double-click to zoom in. Drag the handle on the right edge to make the chart wider.'),
-  el('button', { class: 'small', 'aria-label': 'Hide tip', onclick: () => { tip.hidden = true; try { localStorage.setItem(TIP_KEY, '1'); } catch (e) { /* ignore */ } fitHeight(); } }, '×'));
-try { if (localStorage.getItem(TIP_KEY)) tip.hidden = true; } catch (e) { /* ignore */ }
+// The color key and the zoom tips live behind an info button, so the chart gets the space.
+const infoPop = el('div', { class: 'info-pop', role: 'dialog', 'aria-label': 'Color key and tips', hidden: true },
+  el('h4', null, 'Color key'), legendHTML(),
+  el('h4', null, 'Moving around'),
+  el('ul', null,
+    el('li', null, 'Hold ', el('b', null, 'Ctrl'), ' (', el('b', null, '⌘'), ' on a Mac) and scroll over the chart to zoom.'),
+    el('li', null, 'Drag to move around; double-click to zoom in.'),
+    el('li', null, 'Drag the handle on the right edge to make the chart wider.')));
+const infoBtn = el('button', { class: 'icon-btn info-btn', title: 'Color key and tips', 'aria-label': 'Color key and tips', 'aria-expanded': 'false',
+  onclick: e => { e.stopPropagation(); setInfo(infoPop.hidden); } }, icon('info'));
+function setInfo(open) { infoPop.hidden = !open; infoBtn.setAttribute('aria-expanded', String(open)); infoBtn.classList.toggle('on', open); }
+document.addEventListener('click', e => { if (!infoPop.hidden && !infoPop.contains(e.target)) setInfo(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoPop.hidden) setInfo(false); });
 chartWrap.append(
-  el('div', { class: 'pane-head' }, chartTitle,
+  el('div', { class: 'pane-head' }, chartTitle, infoBtn,
     el('label', { class: 'cov-toggle', title: 'Turn off to read the course numbers under the colored boxes' }, chkCovers, 'Colored boxes'),
     el('span', { class: 'sep' }),
     el('button', { class: 'small', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.2) }, '−'), zoomPct,
@@ -1074,7 +1092,7 @@ chartWrap.append(
     el('button', { class: 'small', onclick: () => fitHeight() }, 'Fit height'),
     el('button', { class: 'small', onclick: () => fitWidth() }, 'Fit width'),
     el('button', { class: 'small', onclick: () => showFullChart(plan.catalog, false) }, 'Full screen')),
-  tip, viewport, legendHTML());
+  infoPop, viewport);
 rightCol.append(formHead, summary, gridWrap);
 
 /* Chart zoom and pan, inside its own pane. zoom = screen pixels per chart pixel. */
@@ -1820,7 +1838,7 @@ function setupEditor() {
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
       el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', { class: 'w-code' }, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr' }, 'Credits'), el('th', { class: 'w-te' }, 'On elective list'),
-        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', null, '')), filterRow), tbody)),
+        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', { class: 'row-act' }, '')), filterRow), tbody)),
     el('section', { class: 'step' }, step('B', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
   // Group names used by any catalog year, for the Elective group column.
