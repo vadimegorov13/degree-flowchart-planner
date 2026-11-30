@@ -97,7 +97,7 @@ body.has-tabs .app{padding-bottom:64px}
 .form-title .uaa{font-size:26px;letter-spacing:.01em;font-family:Arial,Helvetica,sans-serif}
 .form-title .coe{font-size:17px;font-weight:700;font-family:Arial,Helvetica,sans-serif}
 .form-title .ver{color:var(--muted);font-size:11px}
-.hdr-grid{display:grid;grid-template-columns:60px 260px 1fr 104px 220px;gap:6px 6px;align-items:center;width:100%}
+.hdr-grid{display:grid;grid-template-columns:auto minmax(120px,260px) minmax(0,1fr) auto minmax(130px,220px);gap:6px 6px;align-items:center;width:100%}
 .hdr-date{display:flex;justify-content:center;gap:6px;align-items:center;margin-top:12px}
 .hdr-date input{width:180px}
 .form-head .hl{text-align:right;font-size:14px}
@@ -107,9 +107,9 @@ body.has-tabs .app{padding-bottom:64px}
 .form-head select{text-align:left;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235f6368' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:11px 7px;padding-right:30px;cursor:pointer}
 .plan-layout{display:flex;gap:16px;align-items:flex-start}
 .plan-chart{flex:none;position:sticky;top:60px}
-.plan-right{flex:none;width:100%;min-width:1050px}
+.plan-right{flex:none;width:max-content;min-width:100%}
 .plan-right .summary{margin:0 0 10px}
-.plan-grid{flex:none;width:100%}
+.plan-grid{flex:none;width:max-content}
 
 /* Term grid */
 table.year{border-collapse:collapse;table-layout:fixed;background:var(--paper);margin-bottom:6px;border:1px solid var(--line)}
@@ -424,3 +424,5 @@ table.courses td.hint{color:var(--muted);font-size:12px}
 /* A year with a summer term is wider than the pane. Leave room after it, so the last column isn't under the scrollbar when scrolled all the way right. */
 table.year.with-summer{border-right:0}
 table.year th.end,table.year td.end{border:0;border-left:1px solid var(--line);background:var(--page)}
+/* Header and summary: the width of the visible pane, pinned at the left when the semester tables scroll sideways. */
+.plan-right .form-head,.plan-right .summary{position:sticky;left:0;width:var(--pane-w,100%);max-width:100%;z-index:1}

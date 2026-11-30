@@ -473,6 +473,16 @@ const gridWrap = el('div', { class: 'plan-grid' });
 const rightCol = el('div', { class: 'plan-right' });
 const divider = el('div', { class: 'divider', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the chart pane', tabindex: '0', title: 'Drag to resize. Double-click to reset.' });
 const rightPane = el('div', { class: 'grid-pane' }, rightCol);
+// The form header and summary fit the visible pane (only the semester tables are wider), and stay pinned at
+// the left while the tables scroll sideways. --pane-w is the pane's visible content width.
+function sizePane() {
+  const cs = getComputedStyle(rightPane);
+  const w = rightPane.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  rightPane.style.setProperty('--pane-w', w + 'px');
+  // A Fall + Spring year fills the pane, but is never narrower than yearMin(2); a summer year is 1.5 times that.
+  rightPane.style.setProperty('--year-w', Math.max(w, yearMin(2)) + 'px');
+}
+if (window.ResizeObserver) new ResizeObserver(sizePane).observe(rightPane);
 layout.append(chartWrap, divider, rightPane);
 planPage.append(layout);
 planSheet.append(planPage);
@@ -579,7 +589,7 @@ function renderGrid() {
     const terms = termsOf(y);
     // A summer year is wider than the pane; an empty end column leaves room so its last column isn't under the scrollbar.
     const summer = terms.length === 3, end = tag => summer ? el(tag, { class: 'gap end' }) : null;
-    const tbl = el('table', { class: 'year' + (summer ? ' with-summer' : ''), style: { width: summer ? `calc(150% + ${GAP_W / 2 + END_W}px)` : '100%', minWidth: (yearMin(terms.length) + (summer ? END_W : 0)) + 'px' } });
+    const tbl = el('table', { class: 'year' + (summer ? ' with-summer' : ''), style: { width: summer ? `calc(var(--year-w, ${yearMin(2)}px) * 1.5 + ${GAP_W / 2 + END_W}px)` : `var(--year-w, ${yearMin(2)}px)` } });
     const cg = el('colgroup');
     terms.forEach((t, ti) => { if (ti) cg.append(el('col', { style: { width: GAP_W + 'px' } })); COLS.forEach(([, w]) => cg.append(el('col', w ? { style: { width: w + 'px' } } : null))); });
     if (summer) cg.append(el('col', { style: { width: END_W + 'px' } }));
