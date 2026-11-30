@@ -238,7 +238,7 @@
       "done": "X"
      },
      {
-      "code": "HU1",
+      "code": "ESM A450",
       "done": "X"
      },
      {
@@ -252,12 +252,12 @@
     ],
     "summer": [
      {
-      "code": "ESM A450",
-      "done": "X"
-     },
-     {
       "code": "",
       "done": ""
+     },
+     {
+      "code": "HU1",
+      "done": "X"
      },
      {
       "code": "",

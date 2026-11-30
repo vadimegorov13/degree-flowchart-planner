@@ -18,7 +18,7 @@ function load(data) {
   const document = { getElementById: id => (id in nodes ? { textContent: nodes[id] } : null) };
   const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   const fn = new Function('document', 'localStorage',
-    ENGINE + '\nreturn { compute, emptyPlan, setPlan: p => { plan = p; }, DATA, courseTerms, parseTerms, termsText };');
+    ENGINE + '\nrebuildCanon();\nreturn { compute, emptyPlan, setPlan: p => { plan = p; }, DATA, courseTerms, parseTerms, termsText };');
   return fn(document, localStorage);
 }
 
@@ -83,13 +83,55 @@ test('pasted terms column', () => {
   assert.equal(bsce.termsText(['F', 'S', 'R']), 'Fall, Spring and Summer');
 });
 
-test('example plans compute without errors', () => {
+test('example plans: clean ones have no warnings, Dana shows the edge cases, Fran uses footnote 3', () => {
+  const results = {};
   for (const f of fs.readdirSync(path.join(ROOT, 'examples')).filter(f => f.endsWith('.json'))) {
     const obj = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', f), 'utf8'));
-    const app = load(BSCE);
-    const p = app.emptyPlan(obj.plan.catalog);
+    const p = bsce.emptyPlan(obj.plan.catalog);
     Object.assign(p, obj.plan);
-    app.setPlan(p);
-    assert.doesNotThrow(() => app.compute(), f);
+    bsce.setPlan(p);
+    results[f.split('_')[0]] = bsce.compute();
   }
+  for (const name of ['Ava', 'Ben', 'Chris', 'Eli']) assert.deepEqual(texts(results[name], 'warn'), [], name);
+  assert.ok(texts(results.Dana, 'warn').some(t => /offered Fall and Spring only/.test(t)), 'Dana: summer warning');
+  assert.ok(results.Fran.substitution, 'Fran: footnote 3');
+});
+
+test('footnote 3: Angie\'s example (432; 433, 454, 451 Structural electives; 442, 421)', () => {
+  const res = run(bsce, [
+    [2, 'fall', ['CE A432', 'CE A421']], [2, 'spring', ['CE A433', 'CE A442']], [3, 'fall', ['CE A454', 'CE A451']]]);
+  assert.deepEqual(counted(res), { Structural: 'CE A432', Transportation: 'CE A421', Environmental: 'CE A442' });
+  assert.ok(res.substitution, 'substitution applies');
+  assert.equal(res.substitution.disc, 'Structural');
+  assert.equal(res.substitution.entry.code, 'CE A451');
+  assert.deepEqual(teCodes(res), ['CE A433', 'CE A454']);
+  assert.equal(res.extra.length, 0);
+  assert.ok(!texts(res).some(t => /More technical electives than TE boxes/.test(t)), texts(res).join('\n'));
+  assert.ok(texts(res, 'info').some(t => /GPA of 3\.00/.test(t)), texts(res).join('\n'));
+});
+
+test('footnote 3: electives in different disciplines do not substitute', () => {
+  const res = run(bsce, [
+    [2, 'fall', ['CE A432', 'CE A421']], [2, 'spring', ['CE A433', 'CE A442']], [3, 'fall', ['CE A454', 'CE A414']]]);
+  assert.equal(res.substitution, null);
+  assert.equal(res.extra.length, 1);
+  assert.ok(texts(res, 'info').some(t => /not all in one discipline/.test(t)), texts(res).join('\n'));
+});
+
+test('footnote 3: the usual 4 disciplines + 2 electives is unchanged', () => {
+  const res = run(bsce, [
+    [2, 'fall', ['CE A432', 'CE A421', 'CE A410']], [2, 'spring', ['CE A442', 'CE A454', 'CE A451']]]);
+  assert.equal(Object.keys(res.counted).length, 4);
+  assert.equal(res.substitution, null);
+  assert.deepEqual(teCodes(res), ['CE A454', 'CE A451']);
+  assert.ok(!texts(res).some(t => /Footnote 3/.test(t)));
+});
+
+test('footnote 3 only runs for degrees that switch it on', () => {
+  const plain = JSON.parse(JSON.stringify(BSCE));
+  delete plain.specialRules;
+  const res = run(load(plain), [
+    [2, 'fall', ['CE A432', 'CE A421']], [2, 'spring', ['CE A433', 'CE A442']], [3, 'fall', ['CE A454', 'CE A451']]]);
+  assert.equal(res.substitution, null);
+  assert.equal(res.extra.length, 1);
 });

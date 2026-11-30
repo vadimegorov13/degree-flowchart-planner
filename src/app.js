@@ -229,13 +229,13 @@ function compute() {
   const counted = {}, pool = [];
   for (const h of discHits) {
     if (!counted[h.disc]) counted[h.disc] = h;
-    else { pool.push({ entry: h.entry, why: `second ${h.disc} course` }); result[h.bi].asTE = true; }
+    else { pool.push({ entry: h.entry, why: `second ${h.disc} course`, disc: h.disc }); result[h.bi].asTE = true; }
   }
   let countedList = Object.values(counted).sort((a, b) => a.entry.order - b.entry.order);
   while (countedList.length > pickN()) {
     const last = countedList.pop();
     delete counted[last.disc];
-    pool.push({ entry: last.entry, why: `${ORD[pickN()] || (pickN() + 1) + 'th'} ${RU().groupItem || 'group'} (${last.disc})` });
+    pool.push({ entry: last.entry, why: `${ORD[pickN()] || (pickN() + 1) + 'th'} ${RU().groupItem || 'group'} (${last.disc})`, disc: last.disc });
     result[last.bi].asTE = true;
   }
 
@@ -251,19 +251,48 @@ function compute() {
   }
   pool.sort((a, b) => a.entry.order - b.entry.order);
   const teBoxes = boxes.map((b, bi) => ({ b, bi })).filter(x => x.b.te).sort((a, b) => a.b.te - b.b.te);
+
+  // 3b. Elective substitution (special rule, e.g. UAA BSCE footnote 3): one group short, but N electives
+  // (with enough credits) all in one group stand in for the missing group course.
+  const discNames = ((cat && cat.disciplines) || []).map(d => d.name);
+  const need = Math.min(pickN(), discNames.length);
+  const sub = SR().teSubstitution;
+  let substitution = null, fill = pool;
+  if (sub && need > 0 && Object.keys(counted).length === need - 1) {
+    const n = Number(sub.electives) || 3, minCredits = Number(sub.credits) || 0;
+    const discOfPick = p => p.disc || (p.entry.course && p.entry.course.disc) || '';
+    const byDisc = {};
+    for (const p of pool) { const d = discOfPick(p); if (d) (byDisc[d] = byDisc[d] || []).push(p); }
+    let best = null;
+    for (const d in byDisc) {
+      const list = byDisc[d].slice(0, n);
+      if (list.length < n || list.reduce((sum, p) => sum + p.entry.credits, 0) < minCredits) continue;
+      const done = list[n - 1].entry.order;
+      if (!best || done < best.done) best = { d, list, done };
+    }
+    if (best) {
+      // Those electives fill the elective boxes first; the last one replaces the missing group course.
+      const sp = best.list[n - 1];
+      substitution = { disc: best.d, entry: sp.entry, label: sub.label || 'Substitution', electives: best.list.map(p => p.entry) };
+      fill = [...best.list.slice(0, n - 1), ...pool.filter(p => !best.list.includes(p))];
+      warnings.push({ kind: 'info', text: `${substitution.label}: ${best.list.map(p => p.entry.code).join(', ')} are all ${best.d} ${String(RU().electiveLabel).toLowerCase()}, so ${sp.entry.code} (${sp.entry.term}) replaces the missing ${RU().groupItem} course. ${sub.note || ''}`.trim() });
+    } else if (pool.length >= n) {
+      warnings.push({ kind: 'info', text: `${sub.label || 'Substitution'}: ${n} ${String(RU().electiveLabel).toLowerCase()} all in the same ${RU().groupItem} can replace the missing ${RU().groupItem} course. These are not all in one ${RU().groupItem}: ${pool.map(p => `${p.entry.code} (${discOfPick(p) || 'no ' + RU().groupItem + ' set'})`).join(', ')}.` });
+    }
+  }
+
   const assigned = [];
-  pool.forEach((p, i) => {
+  fill.forEach((p, i) => {
     if (i < teBoxes.length) {
       result[teBoxes[i].bi] = { segs: [{ code: p.entry.code, entry: p.entry }], te: true, why: p.why };
       assigned.push(p);
     }
   });
-  const extra = pool.slice(teBoxes.length);
+  const extra = fill.slice(teBoxes.length);
   if (extra.length) warnings.push({ kind: 'warn', text: `More ${String(RU().electiveLabel).toLowerCase()} than ${RU().electiveShort} boxes. ${extra.map(p => `${p.entry.code} (${p.entry.term})`).join(', ')} ${extra.length > 1 ? 'do' : 'does'} not cover a box.` });
   if (notOnChart.length) warnings.push({ kind: 'info', text: `Not on this flow chart: ${notOnChart.map(e => `${e.code} (${e.term})`).join(', ')}.` });
 
-  const discNames = ((cat && cat.disciplines) || []).map(d => d.name);
-  return { cat, entries, result, counted, discNames, teAssigned: assigned, teSlots: teBoxes.length, extra, warnings,
+  return { cat, entries, result, counted, discNames, need, substitution, teAssigned: assigned, teSlots: teBoxes.length, extra, warnings,
     credits: entries.filter(e => !dupSkip.has(e)).reduce((s, e) => s + e.credits, 0) };
 }
 
@@ -731,10 +760,13 @@ function renderSummary(res, target) {
     const p = res.teAssigned[i];
     teChips.push(el('span', { class: 'chip' + (p ? ' te' : '') }, `${RU().electiveShort}${i + 1}: ` + (p ? `${p.entry.code} (${p.entry.term})${p.why ? ', ' + p.why : ''}` : 'open')));
   }
-  const need = Math.min(pickN(), res.discNames.length);
+  const need = res.need;
+  // A substitution (footnote 3) fills the one missing group with an elective.
+  const sub = res.substitution, nMet = nDisc + (sub ? 1 : 0);
+  if (sub) discChips.push(el('span', { class: 'chip sub' }, `${sub.label}: ${sub.entry.code} (${sub.disc}) replaces a ${RU().groupItem} course`));
   // el() skips null children; native append() would print them as "null".
   target.append(el('div', null, el('h3', null, 'Requirement summary'),
-    res.discNames.length ? el('div', { class: 'sum-row' }, el('b', null, `${RU().groupLabel} (${need} of ${res.discNames.length})`), el('span', { class: 'cnt ' + (nDisc >= need ? 'ok' : 'bad') }, `${nDisc} of ${need}`), el('span', null, discChips)) : null,
+    res.discNames.length ? el('div', { class: 'sum-row' }, el('b', null, `${RU().groupLabel} (${need} of ${res.discNames.length})`), el('span', { class: 'cnt ' + (nMet >= need ? 'ok' : 'bad') }, `${nMet} of ${need}`), el('span', null, discChips)) : null,
     res.teSlots ? el('div', { class: 'sum-row' }, el('b', null, RU().electiveLabel), el('span', { class: 'cnt ' + (res.teAssigned.length >= res.teSlots ? 'ok' : 'bad') }, `${res.teAssigned.length} of ${res.teSlots}`), el('span', null, teChips)) : null,
     el('div', { class: 'sum-row' }, el('b', null, 'Total credits planned'), el('span', { class: 'cnt' }, String(res.credits)))));
   if (res.warnings.length) target.append(el('ul', { class: 'warnings' }, res.warnings.map(w => el('li', { class: w.kind }, w.text))));
@@ -1270,9 +1302,19 @@ function setupEditor() {
         const ok = await dialog({ icon: 'warn', title: 'Remove every course?', body: `All ${Object.keys(DATA.courses).length} courses will be removed. Use this when starting a different program, then import your own list.`, buttons: [{ label: 'Cancel', value: false }, { label: 'Remove all', value: true, danger: true, focus: true }] });
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
-      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', null, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', null, 'Credits'), el('th', null, 'On elective list'), el('th', null, ''))), tbody)),
+      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', null, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', null, 'Credits'), el('th', null, 'On elective list'),
+        SR().teSubstitution ? el('th', { title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', null, ''))), tbody)),
     el('section', { class: 'step' }, step('B', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
+  // Group names used by any catalog year, for the Elective group column.
+  function discSelect(c) {
+    const names = [...new Set(Object.values(DATA.catalogs).flatMap(cat => (cat.disciplines || []).map(d => d.name)))].sort();
+    if (c.disc && !names.includes(c.disc)) names.push(c.disc);
+    const sel = el('select', { onchange: () => { if (sel.value) c.disc = sel.value; else delete c.disc; markDirty(); update(); } },
+      el('option', { value: '' }, '—'), names.map(n => el('option', { value: n }, n)));
+    sel.value = c.disc || '';
+    return sel;
+  }
   function renderCourses() {
     tbody.innerHTML = '';
     const q = filter.value.trim().toUpperCase();
@@ -1287,6 +1329,7 @@ function setupEditor() {
         termBox('F'), termBox('S'), termBox('R'),
         el('td', null, el('input', { type: 'number', value: c.credits, min: 0, step: 1, style: { width: '60px' }, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
+        SR().teSubstitution ? el('td', null, discSelect(c)) : null,
         el('td', null, el('button', { onclick: async () => {
           const ok = await dialog({ icon: 'warn', title: `Delete ${k}?`, body: 'Students who enter this course will see "Not in course list".', buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true, focus: true }] });
           if (ok) { delete DATA.courses[k]; markDirty(); fillDatalist(); renderCourses(); update(); }

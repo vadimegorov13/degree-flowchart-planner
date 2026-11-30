@@ -345,3 +345,4 @@ body.has-tabs .plan-split{bottom:34px}
 /* No catalog year yet (blank base editor): hide the empty chart image instead of showing a broken-image icon. */
 img:not([src]){display:none}
 table.courses th.terms-h{text-align:center;width:58px}
+.chip.sub{background:#fff4d6;border-color:#e0c36a}

@@ -24,6 +24,14 @@
   ],
   "electiveMinLevel": 3
  },
+ "specialRules": {
+  "teSubstitution": {
+   "label": "Footnote 3",
+   "electives": 3,
+   "credits": 9,
+   "note": "Footnote 3 requires a GPA of 3.00 or higher before enrolling in the third technical elective. Confirm with your advisor."
+  }
+ },
  "defaultCatalog": "2627",
  "equivalents": [
   [
@@ -231,7 +239,8 @@
     "F"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Geotechnical"
   },
   "CE A420": {
    "name": "Transportation Engineering I",
@@ -261,7 +270,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Transportation"
   },
   "CE A424": {
    "name": "Pavement Design",
@@ -270,7 +280,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Transportation"
   },
   "CE A425": {
    "name": "Highway Engineering",
@@ -279,7 +290,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Transportation"
   },
   "CE A426": {
    "name": "Traffic Modeling and Simulation",
@@ -288,7 +300,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Transportation"
   },
   "CE A431": {
    "name": "Structural Analysis",
@@ -361,7 +374,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Environmental"
   },
   "CE A447": {
    "name": "Advanced Unit Processes",
@@ -370,7 +384,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Environmental"
   },
   "CE A451": {
    "name": "Advanced Structural Analysis",
@@ -378,7 +393,8 @@
     "F"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Structural"
   },
   "CE A454": {
    "name": "Timber Design",
@@ -386,7 +402,8 @@
     "F"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Structural"
   },
   "CE A461": {
    "name": "Hydrology Engineering",
@@ -402,7 +419,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Water Resources"
   },
   "CE A464": {
    "name": "Hydraulics Engineering",
@@ -453,7 +471,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Geotechnical"
   },
   "CE A612": {
    "name": "Advanced Foundation Design",
@@ -461,7 +480,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Geotechnical"
   },
   "CE A631": {
    "name": "Structural Finite Elements",
@@ -470,7 +490,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Structural"
   },
   "CE A639": {
    "name": "Loads on Structures",
@@ -478,7 +499,8 @@
     "F"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Structural"
   },
   "CE A663": {
    "name": "Ground Water Dynamics",
@@ -487,7 +509,8 @@
     "S"
    ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Water Resources"
   },
   "CE A674": {
    "name": "Waves, Tides, and Ocean Processes for Engineers",
