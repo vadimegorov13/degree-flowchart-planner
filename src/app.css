@@ -107,7 +107,7 @@ body.has-tabs .app{padding-bottom:64px}
 .form-head select{text-align:left;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235f6368' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:11px 7px;padding-right:30px;cursor:pointer}
 .plan-layout{display:flex;gap:16px;align-items:flex-start}
 .plan-chart{flex:none;position:sticky;top:60px}
-.plan-right{flex:none;width:100%;min-width:700px}
+.plan-right{flex:none;width:100%;min-width:1050px}
 .plan-right .summary{margin:0 0 10px}
 .plan-grid{flex:none;width:100%}
 
@@ -346,8 +346,8 @@ button.small{font-size:12px;padding:2px 9px}
 body.plan-active{overflow:hidden}
 .plan-split{position:fixed;top:48px;left:0;right:0;bottom:0;display:flex;padding:12px 16px}
 body.has-tabs .plan-split{bottom:34px}
-.chart-pane{flex:none;width:520px;min-width:320px;display:flex;flex-direction:column;background:var(--paper);border-radius:0;border:1px solid var(--line);overflow:hidden}
-.pane-head{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line-soft);white-space:nowrap;flex-wrap:wrap}
+.chart-pane{flex:none;width:570px;min-width:570px;display:flex;flex-direction:column;background:var(--paper);border-radius:0;border:1px solid var(--line);overflow:hidden}
+.pane-head{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line-soft);white-space:nowrap;flex-wrap:nowrap}
 .pane-head .cov-toggle{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;user-select:none}
 .pane-head .sep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .pane-head .chart-title{margin-right:auto;overflow:hidden;text-overflow:ellipsis}
@@ -365,7 +365,7 @@ body.has-tabs .plan-split{bottom:34px}
 .divider::before{content:"";width:4px;height:44px;border-radius:0;background:var(--line)}
 .divider:hover::before,.divider.dragging::before,.divider:focus-visible::before{background:var(--accent)}
 .divider:focus-visible{outline:none}
-.grid-pane{flex:1;min-width:0;overflow:auto;border:1px solid var(--line);background:var(--page);padding:10px}
+.grid-pane{flex:1;min-width:0;overflow:auto;border:1px solid var(--line);background:var(--page);padding:10px 18px 10px 10px}
 
 /* Editor box search */
 .box-search{width:300px}

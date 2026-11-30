@@ -479,9 +479,14 @@ planSheet.append(planPage);
 
 const CHART_W = 640;
 const PLAN_ROOM = 770;
+// The chart pane never gets narrower than its header row needs, so the header stays on one line.
+const CHART_MIN = 570;
 // Column widths in px; the name column (null) takes whatever is left, so the grid fills the pane without scrolling sideways.
 const COLS = [['c-code', 114], ['c-name', null], ['c-cr', 58], ['c-done', 80], ['c-yr', 48]];
 const GAP_W = 10, END_W = 18;
+// Each term is at least this wide (the name column gets about 220 px); a narrower pane scrolls sideways.
+const TERM_MIN = 520;
+const yearMin = n => n * TERM_MIN + (n - 1) * GAP_W;
 function termsOf(y) { return y.hasSummer ? TERMS : ['fall', 'spring']; }
 
 function hfield(label, key, opts) {
@@ -574,7 +579,7 @@ function renderGrid() {
     const terms = termsOf(y);
     // A summer year is wider than the pane; an empty end column leaves room so its last column isn't under the scrollbar.
     const summer = terms.length === 3, end = tag => summer ? el(tag, { class: 'gap end' }) : null;
-    const tbl = el('table', { class: 'year' + (summer ? ' with-summer' : ''), style: { width: summer ? `calc(150% + ${GAP_W / 2 + END_W}px)` : '100%' } });
+    const tbl = el('table', { class: 'year' + (summer ? ' with-summer' : ''), style: { width: summer ? `calc(150% + ${GAP_W / 2 + END_W}px)` : '100%', minWidth: (yearMin(terms.length) + (summer ? END_W : 0)) + 'px' } });
     const cg = el('colgroup');
     terms.forEach((t, ti) => { if (ti) cg.append(el('col', { style: { width: GAP_W + 'px' } })); COLS.forEach(([, w]) => cg.append(el('col', w ? { style: { width: w + 'px' } } : null))); });
     if (summer) cg.append(el('col', { style: { width: END_W + 'px' } }));
@@ -586,7 +591,7 @@ function renderGrid() {
       if (yi === 0 && t === 'fall') th.append(el('input', { id: 'f-startYear', class: 'yr-in', type: 'number', value: plan.startYear, 'aria-label': 'First Fall year', title: 'First Fall year: the other years follow', oninput: e => onHeader('startYear', e.target.value) }));
       else th.append(el('span', { class: 'yr-lbl', id: `th-${yi}-${t}` }, ''));
       hr.append(th);
-      ch.append(el('th', null, 'Class'), el('th', null, ''), el('th', null, 'Credits'), el('th', null, 'Completed'), el('th', null, 'Year'));
+      ch.append(el('th', null, 'Class'), el('th', null, 'Name'), el('th', null, 'Credits'), el('th', null, 'Completed'), el('th', null, 'Year'));
     });
     if (summer) { hr.append(end('th')); ch.append(end('th')); }
     tbl.append(hr, ch);
@@ -710,7 +715,7 @@ function fitHeight() {
     if (!paneResized) {
       const want = Math.ceil(cat.width * z) + 2 * PAD + (chartWrap.offsetWidth - viewport.clientWidth);
       // Leave the plan pane enough room for its minimum width (.plan-right min-width + padding, divider and layout padding).
-      chartWrap.style.width = Math.max(320, Math.min(want, layout.clientWidth - PLAN_ROOM)) + 'px';
+      chartWrap.style.width = Math.max(CHART_MIN, Math.min(want, layout.clientWidth - PLAN_ROOM)) + 'px';
     }
     setZoom(z, 0, 0);
   }
@@ -748,7 +753,7 @@ divider.addEventListener('pointerdown', e => { splitDrag = { x: e.clientX, w: ch
 divider.addEventListener('pointermove', e => {
   if (!splitDrag) return;
   paneResized = true;
-  chartWrap.style.width = Math.max(320, Math.min(layout.clientWidth - 360, splitDrag.w + e.clientX - splitDrag.x)) + 'px';
+  chartWrap.style.width = Math.max(CHART_MIN, Math.min(layout.clientWidth - 360, splitDrag.w + e.clientX - splitDrag.x)) + 'px';
 });
 const endSplit = () => { if (splitDrag) { splitDrag = null; divider.classList.remove('dragging'); } };
 divider.addEventListener('pointerup', endSplit); divider.addEventListener('pointercancel', endSplit);
@@ -756,7 +761,7 @@ divider.addEventListener('dblclick', () => { paneResized = false; fitHeight(); }
 divider.addEventListener('keydown', e => {
   const d = e.key === 'ArrowLeft' ? -40 : e.key === 'ArrowRight' ? 40 : 0; if (!d) return;
   e.preventDefault(); paneResized = true;
-  chartWrap.style.width = Math.max(320, Math.min(layout.clientWidth - 360, chartWrap.offsetWidth + d)) + 'px';
+  chartWrap.style.width = Math.max(CHART_MIN, Math.min(layout.clientWidth - 360, chartWrap.offsetWidth + d)) + 'px';
 });
 
 function renderChart() {
