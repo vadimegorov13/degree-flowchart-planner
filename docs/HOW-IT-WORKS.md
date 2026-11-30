@@ -69,8 +69,8 @@ Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from 
     "2627": {
       "label": "2026–2027",
       "startYear": 2026,                              // default first Fall
-      "image": "charts/2627.png",                    // or a data: URL
-      "width": 795, "height": 1030,                  // image size in pixels
+      "image": "charts/2627.jpg",                    // PNG or JPG, or a data: URL
+      "width": 1221, "height": 1582,                // image size in pixels
       "disciplines": [ { "name": "Structural", "codes": ["CE A432", "CE A433"] } ],
       "boxes": [
         { "x": 450, "y": 240, "w": 56, "h": 40, "req": [["CE A150"]] },

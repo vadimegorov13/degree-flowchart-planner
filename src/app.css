@@ -39,9 +39,12 @@ body.has-tabs .app{padding-bottom:64px}
 .sheet.active{display:block}
 
 /* Editor-only bottom sheet tabs */
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;gap:2px;align-items:flex-end;padding:0 16px;background:#dcdcdc;border-top:1px solid var(--line);height:34px;z-index:20}
-.tabs button{border-radius:0 0 6px 6px;border:1px solid var(--line);border-top:none;background:var(--tab);padding:6px 16px;margin-bottom:4px}
-.tabs button.active{background:#fff;color:var(--accent);font-weight:700;border-bottom:3px solid var(--accent)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;gap:0;align-items:flex-end;padding:0 16px;background:#dcdcdc;border-top:1px solid var(--line);height:34px;z-index:20}
+/* Sheet tabs: flat, all the same height; the active one is white with a straight accent bar along its top edge. */
+.tabs button{align-self:stretch;margin:-1px 0 0;border:1px solid transparent;border-top:none;border-radius:0;background:transparent;color:#444;padding:0 16px}
+.tabs button:hover:not(:disabled){background:#ececec;border-color:transparent}
+.tabs button.active{background:#fff;color:var(--accent);font-weight:700;border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
+.tabs button.active:hover{background:#fff;border-color:var(--line)}
 .tabs .spacer{flex:1}
 .tabs .mode{align-self:center;font-size:12px;color:var(--muted);padding-bottom:4px}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
@@ -86,9 +89,9 @@ body.has-tabs .app{padding-bottom:64px}
 .form-head select{text-align:center}
 .plan-layout{display:flex;gap:16px;align-items:flex-start}
 .plan-chart{flex:none;position:sticky;top:60px}
-.plan-right{flex:none}
+.plan-right{flex:none;width:100%;min-width:700px}
 .plan-right .summary{margin:0 0 10px}
-.plan-grid{flex:none}
+.plan-grid{flex:none;width:100%}
 
 /* Term grid */
 table.year{border-collapse:collapse;table-layout:fixed;background:var(--paper);margin-bottom:6px;border:1px solid var(--line)}
@@ -169,7 +172,7 @@ td.flash{animation:row-flash 1.6s ease-out}
 
 /* Editor */
 .ed-layout{display:flex;gap:16px;align-items:flex-start}
-.ed-stage-wrap{flex:none;width:900px;background:var(--paper);border:1px solid var(--line);padding:8px}
+.ed-stage-wrap{flex:none;width:900px}
 .ed-side{flex:0 0 340px;display:flex;flex-direction:column;gap:10px}
 .panel{background:var(--paper);border:1px solid var(--line);padding:10px 12px}
 .panel h3{margin:0 0 8px;font-size:14px;color:var(--accent)}
@@ -344,7 +347,6 @@ body.has-tabs .plan-split{bottom:34px}
 .divider:hover::before,.divider.dragging::before,.divider:focus-visible::before{background:var(--accent)}
 .divider:focus-visible{outline:none}
 .grid-pane{flex:1;min-width:0;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--page);padding:10px}
-.plan-right{flex:none}
 
 /* Editor box search */
 .box-search{width:300px;border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff}
@@ -364,3 +366,11 @@ body.has-tabs .plan-split{bottom:34px}
 img:not([src]){display:none}
 table.courses th.terms-h{text-align:center;width:58px}
 .chip.sub{background:#fff4d6;border-color:#e0c36a}
+/* Courses tab: a filter under each column, and the new-course row */
+table.courses tr.filters th{background:#f7f7f7;padding:3px 4px;border-bottom:2px solid var(--line)}
+table.courses .col-filter{width:100%;min-width:0;font-size:12px;padding:2px 4px;height:24px;font-weight:400}
+button.link{border:none;background:none;color:var(--accent);text-decoration:underline;padding:2px 4px}
+button.link:hover:not(:disabled){background:none;color:#163a2d}
+table.courses tr.new-row td{background:#fff8e1}
+table.courses tr.new-row input.new-code{width:100%;font-weight:700}
+table.courses td.hint{color:var(--muted);font-size:12px}

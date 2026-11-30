@@ -450,10 +450,11 @@ planPage.append(layout);
 planSheet.append(planPage);
 
 const CHART_W = 640;
-const COLS = [['c-code', 96], ['c-name', 190], ['c-cr', 52], ['c-done', 76], ['c-yr', 50]];
-const TERM_W = COLS.reduce((s, c) => s + c[1], 0), GAP_W = 10;
+const PLAN_ROOM = 770;
+// Column widths in px; the name column (null) takes whatever is left, so the grid fills the pane without scrolling sideways.
+const COLS = [['c-code', 114], ['c-name', null], ['c-cr', 62], ['c-done', 84], ['c-yr', 52]];
+const GAP_W = 10;
 function termsOf(y) { return y.hasSummer ? TERMS : ['fall', 'spring']; }
-const termWidth = n => n * TERM_W + (n - 1) * GAP_W;
 
 function hfield(label, key, opts) {
   let input;
@@ -540,14 +541,12 @@ async function removeSummer(y, yi) {
 
 function renderGrid() {
   gridWrap.innerHTML = '';
-  gridWrap.style.width = Math.max(...plan.years.map(y => termWidth(termsOf(y).length))) + 'px';
-  // Header and summary keep the Fall + Spring width; summer columns extend past them.
-  rightCol.style.width = (2 * TERM_W + GAP_W) + 'px';
+  // Fall + Spring fill the pane. A year with a summer term is 1.5 times as wide, so its summer columns extend past the edge.
   plan.years.forEach((y, yi) => {
     const terms = termsOf(y);
-    const tbl = el('table', { class: 'year', style: { width: termWidth(terms.length) + 'px' } });
+    const tbl = el('table', { class: 'year', style: { width: terms.length === 3 ? `calc(150% + ${GAP_W / 2}px)` : '100%' } });
     const cg = el('colgroup');
-    terms.forEach((t, ti) => { if (ti) cg.append(el('col', { style: { width: GAP_W + 'px' } })); COLS.forEach(([, w]) => cg.append(el('col', { style: { width: w + 'px' } }))); });
+    terms.forEach((t, ti) => { if (ti) cg.append(el('col', { style: { width: GAP_W + 'px' } })); COLS.forEach(([, w]) => cg.append(el('col', w ? { style: { width: w + 'px' } } : null))); });
     tbl.append(cg);
     const hr = el('tr', { class: 'term-h' }), ch = el('tr', { class: 'col-h' });
     terms.forEach((t, ti) => {
@@ -667,7 +666,8 @@ function fitHeight() {
     const z = (viewport.clientHeight - 2 * PAD - 1) / cat.height;
     if (!paneResized) {
       const want = Math.ceil(cat.width * z) + 2 * PAD + (chartWrap.offsetWidth - viewport.clientWidth);
-      chartWrap.style.width = Math.max(320, Math.min(want, layout.clientWidth - 360)) + 'px';
+      // Leave the plan pane enough room for its minimum width (.plan-right min-width + padding, divider and layout padding).
+      chartWrap.style.width = Math.max(320, Math.min(want, layout.clientWidth - PLAN_ROOM)) + 'px';
     }
     setZoom(z, 0, 0);
   }
@@ -1310,29 +1310,89 @@ function setupEditor() {
 
   /* Courses sheet */
   const cs = addSheet('courses', 'Courses');
-  const filter = el('input', { type: 'search', placeholder: 'Filter courses…', oninput: () => renderCourses() });
-  const newCode = el('input', { type: 'text', placeholder: 'New course number, e.g. CE A455' });
   const tbody = el('tbody');
   const eqArea = el('textarea', { rows: 8, oninput: () => { DATA.equivalents = eqArea.value.split('\n').map(l => l.split('=').map(normCode).filter(Boolean)).filter(g => g.length > 1); rebuildCanon(); markDirty(); update(); } });
+  const hasDisc = !!SR().teSubstitution;
+  const discNamesAll = () => [...new Set(Object.values(DATA.catalogs).flatMap(cat => (cat.disciplines || []).map(d => d.name)))].sort();
+
+  // Column filters. Every filter that is set must match (any combination). Text filters match anywhere in the value.
+  const F = { code: '', name: '', F: '', S: '', R: '', credits: '', te: '', disc: '' };
+  const fText = (key, ph) => { const i = el('input', { type: 'search', class: 'col-filter', placeholder: ph, 'aria-label': 'Filter ' + ph, oninput: () => { F[key] = i.value; renderCourses(); } }); i.dataset.f = key; return i; };
+  const fSel = (key, opts, label) => { const sl = el('select', { class: 'col-filter', 'aria-label': 'Filter ' + label, onchange: () => { F[key] = sl.value; renderCourses(); } }, opts.map(([v, t]) => el('option', { value: v }, t))); sl.dataset.f = key; return sl; };
+  const yesNo = label => [['', 'Any'], ['y', '✓ ' + label], ['n', '✗ not ' + label]];
+  const filterRow = el('tr', { class: 'filters' },
+    el('th', null, fText('code', 'Course')), el('th', null, fText('name', 'Name')),
+    el('th', null, fSel('F', yesNo('Fall'), 'Fall')), el('th', null, fSel('S', yesNo('Spring'), 'Spring')), el('th', null, fSel('R', yesNo('Summer'), 'Summer')),
+    el('th', null, fText('credits', 'Credits')), el('th', null, fSel('te', [['', 'Any'], ['y', 'On list'], ['n', 'Not on list']], 'elective list')),
+    hasDisc ? el('th', null, el('select', { class: 'col-filter disc-filter', 'aria-label': 'Filter elective ' + RU().groupItem, onchange: e => { F.disc = e.target.value; renderCourses(); } })) : null,
+    el('th', null, el('button', { class: 'link', title: 'Show every course', onclick: () => clearFilters() }, 'Clear')));
+  function fillDiscFilter() {
+    const sl = filterRow.querySelector('.disc-filter'); if (!sl) return;
+    sl.innerHTML = '';
+    sl.append(el('option', { value: '' }, 'Any'), el('option', { value: '-' }, '— none —'), ...discNamesAll().map(n => el('option', { value: n }, n)));
+    sl.value = F.disc;
+  }
+  function clearFilters(keep) {
+    for (const k in F) F[k] = '';
+    Object.assign(F, keep || {});
+    filterRow.querySelectorAll('[data-f], .disc-filter').forEach(i => { i.value = F[i.dataset.f || 'disc'] || ''; });
+    renderCourses();
+  }
+  function matches(k, c) {
+    const has = (q, v) => !q.trim() || String(v || '').toUpperCase().includes(q.trim().toUpperCase());
+    // Course numbers also match the way students type them: "ce 432" finds CE A432.
+    const codeOk = has(F.code, k) || (!!normCode(F.code) && k.includes(normCode(F.code)));
+    if (!codeOk || !has(F.name, c.name)) return false;
+    for (const t of ['F', 'S', 'R']) if (F[t] && (F[t] === 'y') !== courseTerms(c).includes(t)) return false;
+    if (F.credits.trim() && String(c.credits) !== F.credits.trim()) return false;
+    if (F.te && (F.te === 'y') !== !!c.te) return false;
+    if (F.disc && (F.disc === '-' ? !!c.disc : c.disc !== F.disc)) return false;
+    return true;
+  }
+
+  // "+ Add course" puts an empty row at the top. Typing the course number (Enter or leaving the box) creates the course
+  // and filters the list down to it, so it is easy to fill in the rest.
+  let adding = false;
+  function addCourseRow() {
+    if (adding) { const i = tbody.querySelector('tr.new-row input'); if (i) i.focus(); return; }
+    adding = true; renderCourses();
+  }
+  function newRow() {
+    const inp = el('input', { type: 'text', class: 'new-code', placeholder: 'Course number, e.g. CE A455', 'aria-label': 'New course number' });
+    let done = false;
+    const commit = () => {
+      if (done) return; done = true;
+      const code = normCode(inp.value);
+      adding = false;
+      if (!code) { renderCourses(); return; }
+      if (DATA.courses[code]) banner(code + ' is already in the list.', true);
+      else { DATA.courses[code] = { name: '', terms: ['F', 'S'], credits: 3 }; markDirty(); fillDatalist(); update(); }
+      clearFilters({ code });
+      const nm = tbody.querySelector('tr:not(.new-row) input[type=text]'); if (nm) nm.focus();
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { done = true; adding = false; renderCourses(); } });
+    inp.addEventListener('blur', commit);
+    setTimeout(() => inp.focus(), 0);
+    const cols = 8 + (hasDisc ? 1 : 0);
+    return el('tr', { class: 'new-row' }, el('td', null, inp), el('td', { colspan: cols - 1, class: 'hint' }, 'Type the course number and press Enter. Esc cancels.'));
+  }
+
   cs.append(el('div', { class: 'ed-page' },
-    el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. "On elective list" puts a course on the ${electiveOne()} list.`),
-      el('div', { class: 'toolbar' }, filter, newCode, el('button', { onclick: () => {
-        const c = normCode(newCode.value); if (!c) return;
-        if (DATA.courses[c]) { banner(c + ' is already in the list.', true); return; }
-        DATA.courses[c] = { name: '', terms: ['F', 'S'], credits: 3 }; newCode.value = ''; markDirty(); fillDatalist(); filter.value = c; renderCourses();
-      } }, 'Add course'), ...(PROGRAM_TAB ? [el('span', { class: 'sep' }),
+    el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. "On elective list" puts a course on the ${electiveOne()} list. Use the boxes under the column names to filter by any combination.`),
+      el('div', { class: 'toolbar' }, el('button', { class: 'primary', onclick: addCourseRow }, '+ Add course'),
+        el('span', { class: 'note course-count' }), ...(PROGRAM_TAB ? [el('span', { class: 'sep' }),
       el('button', { onclick: () => importCourses(renderCourses) }, 'Import courses…'),
       el('button', { class: 'quiet', onclick: async () => {
         const ok = await dialog({ icon: 'warn', title: 'Remove every course?', body: `All ${Object.keys(DATA.courses).length} courses will be removed. Use this when starting a different program, then import your own list.`, buttons: [{ label: 'Cancel', value: false }, { label: 'Remove all', value: true, danger: true, focus: true }] });
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
       el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', null, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', null, 'Credits'), el('th', null, 'On elective list'),
-        SR().teSubstitution ? el('th', { title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', null, ''))), tbody)),
+        hasDisc ? el('th', { title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', null, '')), filterRow), tbody)),
     el('section', { class: 'step' }, step('B', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
   // Group names used by any catalog year, for the Elective group column.
   function discSelect(c) {
-    const names = [...new Set(Object.values(DATA.catalogs).flatMap(cat => (cat.disciplines || []).map(d => d.name)))].sort();
+    const names = discNamesAll();
     if (c.disc && !names.includes(c.disc)) names.push(c.disc);
     const sel = el('select', { onchange: () => { if (sel.value) c.disc = sel.value; else delete c.disc; markDirty(); update(); } },
       el('option', { value: '' }, '—'), names.map(n => el('option', { value: n }, n)));
@@ -1341,10 +1401,14 @@ function setupEditor() {
   }
   function renderCourses() {
     tbody.innerHTML = '';
-    const q = filter.value.trim().toUpperCase();
-    for (const k of Object.keys(DATA.courses).sort()) {
+    fillDiscFilter();
+    if (adding) tbody.append(newRow());
+    const keys = Object.keys(DATA.courses).sort();
+    let shown = 0;
+    for (const k of keys) {
       const c = DATA.courses[k];
-      if (q && !k.includes(q) && !(c.name || '').toUpperCase().includes(q)) continue;
+      if (!matches(k, c)) continue;
+      shown++;
       const termBox = t => el('td', { class: 'chk' }, el('input', { type: 'checkbox', title: `${k} runs in ${TERM_WORD[t]}`, checked: courseTerms(c).includes(t),
         onchange: e => { const now = courseTerms(c).filter(x => x !== t); if (e.target.checked) now.push(t); setCourseTerms(c, now); markDirty(); update(); } }));
       tbody.append(el('tr', null,
@@ -1353,12 +1417,15 @@ function setupEditor() {
         termBox('F'), termBox('S'), termBox('R'),
         el('td', null, el('input', { type: 'number', value: c.credits, min: 0, step: 1, style: { width: '60px' }, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
-        SR().teSubstitution ? el('td', null, discSelect(c)) : null,
+        hasDisc ? el('td', null, discSelect(c)) : null,
         el('td', null, el('button', { onclick: async () => {
           const ok = await dialog({ icon: 'warn', title: `Delete ${k}?`, body: 'Students who enter this course will see "Not in course list".', buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true, focus: true }] });
           if (ok) { delete DATA.courses[k]; markDirty(); fillDatalist(); renderCourses(); update(); }
         } }, 'Delete'))));
     }
+    const filtered = Object.values(F).some(v => String(v).trim());
+    cs.querySelector('.course-count').textContent = filtered ? `Showing ${shown} of ${keys.length} courses` : `${keys.length} courses`;
+    if (!shown && !adding) tbody.append(el('tr', null, el('td', { colspan: 9, class: 'hint' }, 'No courses match these filters.')));
   }
   renderCourses();
 
