@@ -389,7 +389,7 @@ table.courses th,table.courses td{border:1px solid var(--line-soft);padding:4px 
 table.courses thead tr:first-child th{background:#f4f5f6;color:var(--muted);font-weight:600;font-size:12px;padding:8px;position:sticky;top:48px;z-index:2;white-space:nowrap}
 table.courses{table-layout:fixed}
 table.courses .w-code{width:130px} table.courses .w-cr{width:96px} table.courses .w-te{width:124px} table.courses .w-disc{width:190px}
-table.courses tr.filters th{background:#f4f5f6;padding:4px 6px;border-bottom:1px solid var(--line);position:sticky;top:81px;z-index:2}
+table.courses tr.filters th{background:#f4f5f6;padding:4px 6px;border-bottom:1px solid var(--line);position:sticky;top:82px;z-index:2}
 table.courses th.terms-h,table.courses td.chk{text-align:center;width:78px}
 table.courses tr.filters select.col-filter{text-align:left}
 table.courses td:first-child{font-weight:600;white-space:nowrap}
@@ -435,3 +435,7 @@ table.year th.end,table.year td.end{border:0;border-left:1px solid var(--line);b
 .icon-toggle:hover{background:#eceff0;border-color:var(--line)}
 .icon-toggle:has(input:checked){color:var(--accent);background:#e3ece7}
 .icon-toggle:has(input:focus-visible){box-shadow:var(--ring)}
+table.courses .add-btn{color:var(--accent);border:1px solid var(--line);width:24px;height:24px}
+table.courses .add-btn .ic{width:16px;height:16px}
+table.courses thead tr:first-child th.row-act{padding:4px}
+table.courses .add-btn:hover:not(:disabled){background:#e3ece7;border-color:var(--accent)}

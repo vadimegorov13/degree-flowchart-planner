@@ -1431,7 +1431,8 @@ function setupEditor() {
     };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { done = true; adding = false; renderCourses(); } });
     inp.addEventListener('blur', commit);
-    setTimeout(() => inp.focus(), 0);
+    // Focus the new row and bring it into view below the sticky header, even when the list was scrolled down.
+    setTimeout(() => { inp.focus({ preventScroll: true }); inp.scrollIntoView({ block: 'center' }); }, 0);
     const cols = 8 + (hasDisc ? 1 : 0);
     return el('tr', { class: 'new-row' }, el('td', null, inp), el('td', { colspan: cols - 1, class: 'hint' }, 'Type the course number and press Enter. Esc cancels.'));
   }
@@ -1446,7 +1447,9 @@ function setupEditor() {
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
       el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', { class: 'w-code' }, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr' }, 'Credits'), el('th', { class: 'w-te' }, 'On elective list'),
-        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', { class: 'row-act' }, '')), filterRow), tbody)),
+        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null,
+        // Also in the sticky header, so a course can be added without scrolling back to the top.
+        el('th', { class: 'row-act' }, el('button', { class: 'icon-btn add-btn', title: 'Add course', 'aria-label': 'Add course', onclick: addCourseRow }, icon('plus')))), filterRow), tbody)),
     el('section', { class: 'step' }, step('B', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
   // Group names used by any catalog year, for the Elective group column.
