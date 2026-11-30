@@ -55,6 +55,28 @@ const el = (tag, attrs, ...kids) => {
   return n;
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Small inline icons (24x24 paths), so toolbars can be icon buttons without loading anything.
+const ICONS = {
+  bold: 'M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z',
+  italic: 'M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z',
+  bullets: 'M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z',
+  numbers: 'M2 17h2v.5H3v1h1v.5H2v1h3v-4H2v1zm1-9h1V4H2v1h1v3zm-1 3h1.8L2 13.1v.9h3v-1H3.2L5 10.9V10H2v1zm5-6v2h14V5H7zm0 14h14v-2H7v2zm0-6h14v-2H7v2z',
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  clear: 'M3.27 5L2 6.27l6.97 6.97L6.5 19h3l1.57-3.66L16.73 21 18 19.73 3.55 5.27 3.27 5zM6 5v.18L8.82 8h2.4l-.72 1.68 2.1 2.1L14.21 8H20V5H6z',
+  undo: 'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
+  redo: 'M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z',
+  eye: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+  restore: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18z',
+  trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+};
+function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'ic');
+  path.setAttribute('d', ICONS[name]); svg.append(path);
+  return svg;
+}
 function store(get, val) {
   try {
     if (get) return localStorage.getItem(STORE_KEY) || (shortName() === 'BSCE' ? localStorage.getItem(OLD_STORE_KEY) : null);
@@ -452,7 +474,7 @@ planSheet.append(planPage);
 const CHART_W = 640;
 const PLAN_ROOM = 770;
 // Column widths in px; the name column (null) takes whatever is left, so the grid fills the pane without scrolling sideways.
-const COLS = [['c-code', 114], ['c-name', null], ['c-cr', 62], ['c-done', 84], ['c-yr', 52]];
+const COLS = [['c-code', 114], ['c-name', null], ['c-cr', 58], ['c-done', 80], ['c-yr', 48]];
 const GAP_W = 10;
 function termsOf(y) { return y.hasSummer ? TERMS : ['fall', 'spring']; }
 
@@ -1319,13 +1341,13 @@ function setupEditor() {
   const F = { code: '', name: '', F: '', S: '', R: '', credits: '', te: '', disc: '' };
   const fText = (key, ph) => { const i = el('input', { type: 'search', class: 'col-filter', placeholder: ph, 'aria-label': 'Filter ' + ph, oninput: () => { F[key] = i.value; renderCourses(); } }); i.dataset.f = key; return i; };
   const fSel = (key, opts, label) => { const sl = el('select', { class: 'col-filter', 'aria-label': 'Filter ' + label, onchange: () => { F[key] = sl.value; renderCourses(); } }, opts.map(([v, t]) => el('option', { value: v }, t))); sl.dataset.f = key; return sl; };
-  const yesNo = label => [['', 'Any'], ['y', '✓ ' + label], ['n', '✗ not ' + label]];
+  const yesNo = label => [['', 'Any'], ['y', 'Yes'], ['n', 'No']];
   const filterRow = el('tr', { class: 'filters' },
     el('th', null, fText('code', 'Course')), el('th', null, fText('name', 'Name')),
     el('th', null, fSel('F', yesNo('Fall'), 'Fall')), el('th', null, fSel('S', yesNo('Spring'), 'Spring')), el('th', null, fSel('R', yesNo('Summer'), 'Summer')),
-    el('th', null, fText('credits', 'Credits')), el('th', null, fSel('te', [['', 'Any'], ['y', 'On list'], ['n', 'Not on list']], 'elective list')),
+    el('th', null, fText('credits', 'Credits')), el('th', null, fSel('te', [['', 'Any'], ['y', 'Yes'], ['n', 'No']], 'elective list')),
     hasDisc ? el('th', null, el('select', { class: 'col-filter disc-filter', 'aria-label': 'Filter elective ' + RU().groupItem, onchange: e => { F.disc = e.target.value; renderCourses(); } })) : null,
-    el('th', null, el('button', { class: 'link', title: 'Show every course', onclick: () => clearFilters() }, 'Clear')));
+    el('th', { class: 'row-act' }, el('button', { class: 'link', title: 'Show every course', onclick: () => clearFilters() }, 'Clear')));
   function fillDiscFilter() {
     const sl = filterRow.querySelector('.disc-filter'); if (!sl) return;
     sl.innerHTML = '';
@@ -1379,15 +1401,15 @@ function setupEditor() {
 
   cs.append(el('div', { class: 'ed-page' },
     el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. "On elective list" puts a course on the ${electiveOne()} list. Use the boxes under the column names to filter by any combination.`),
-      el('div', { class: 'toolbar' }, el('button', { class: 'primary', onclick: addCourseRow }, '+ Add course'),
+      el('div', { class: 'toolbar' }, el('button', { class: 'primary', onclick: addCourseRow }, icon('plus'), 'Add course'),
         el('span', { class: 'note course-count' }), ...(PROGRAM_TAB ? [el('span', { class: 'sep' }),
       el('button', { onclick: () => importCourses(renderCourses) }, 'Import courses…'),
       el('button', { class: 'quiet', onclick: async () => {
         const ok = await dialog({ icon: 'warn', title: 'Remove every course?', body: `All ${Object.keys(DATA.courses).length} courses will be removed. Use this when starting a different program, then import your own list.`, buttons: [{ label: 'Cancel', value: false }, { label: 'Remove all', value: true, danger: true, focus: true }] });
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
-      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', null, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', null, 'Credits'), el('th', null, 'On elective list'),
-        hasDisc ? el('th', { title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', null, '')), filterRow), tbody)),
+      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', { class: 'w-code' }, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr' }, 'Credits'), el('th', { class: 'w-te' }, 'On elective list'),
+        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null, el('th', null, '')), filterRow), tbody)),
     el('section', { class: 'step' }, step('B', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
   // Group names used by any catalog year, for the Elective group column.
@@ -1418,10 +1440,10 @@ function setupEditor() {
         el('td', null, el('input', { type: 'number', value: c.credits, min: 0, step: 1, style: { width: '60px' }, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
         hasDisc ? el('td', null, discSelect(c)) : null,
-        el('td', null, el('button', { onclick: async () => {
+        el('td', { class: 'row-act' }, el('button', { class: 'icon-btn del', title: `Delete ${k}`, 'aria-label': `Delete ${k}`, onclick: async () => {
           const ok = await dialog({ icon: 'warn', title: `Delete ${k}?`, body: 'Students who enter this course will see "Not in course list".', buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true, focus: true }] });
           if (ok) { delete DATA.courses[k]; markDirty(); fillDatalist(); renderCourses(); update(); }
-        } }, 'Delete'))));
+        } }, icon('trash')))));
     }
     const filtered = Object.values(F).some(v => String(v).trim());
     cs.querySelector('.course-count').textContent = filtered ? `Showing ${shown} of ${keys.length} courses` : `${keys.length} courses`;
@@ -1437,30 +1459,40 @@ function setupEditor() {
   ed.addEventListener('input', saveDirs);
   ed.addEventListener('paste', e => { e.preventDefault(); const txt = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, txt); });
   const cmd = (c, v) => () => { ed.focus(); document.execCommand(c, false, v || null); saveDirs(); };
-  const tb = (label, title, fn) => el('button', { title, onmousedown: e => e.preventDefault(), onclick: fn }, label);
+  // An email-style toolbar: a text style menu and borderless icon buttons; Preview and Reset sit on the right.
+  const tb = (ic, title, fn) => el('button', { class: 'icon-btn', title, 'aria-label': title, onmousedown: e => e.preventDefault(), onclick: fn }, icon(ic));
+  const fmt = el('select', { class: 'rte-format', title: 'Text style', 'aria-label': 'Text style', onchange: () => cmd('formatBlock', fmt.value)() },
+    el('option', { value: 'p' }, 'Normal text'), el('option', { value: 'h3' }, 'Heading'));
+  document.addEventListener('selectionchange', () => {
+    const n = (document.getSelection() || {}).anchorNode;
+    if (!n || !ed.contains(n)) return;
+    const elNode = n.nodeType === 1 ? n : n.parentElement;
+    fmt.value = elNode && elNode.closest('h1,h2,h3,h4') ? 'h3' : 'p';
+  });
   ds.append(el('div', { class: 'ed-page' }, el('section', { class: 'step' },
     step('D', 'Student directions', 'This is the pop-up students see when they click Directions. Edit it like a document; changes go into the next advisor file you download.'),
-    el('div', { class: 'rte-bar' },
-      tb('Heading', 'Section heading', cmd('formatBlock', 'h3')), tb('Text', 'Normal paragraph', cmd('formatBlock', 'p')),
-      el('span', { class: 'sep' }),
-      tb('B', 'Bold', cmd('bold')), tb('I', 'Italic', cmd('italic')),
-      tb('• List', 'Bulleted list', cmd('insertUnorderedList')), tb('1. List', 'Numbered list', cmd('insertOrderedList')),
-      tb('Link', 'Add a link to the selected text', async () => {
-        const sel = window.getSelection(); const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
-        const inp = el('input', { type: 'text', class: 'dlg-input', placeholder: 'https://' });
-        const ok = await dialog({ title: 'Add a link', body: [el('p', null, 'Select some text first, then paste the web address.'), inp], focus: inp, buttons: [{ label: 'Cancel', value: false }, { label: 'Add link', value: true, primary: true }] });
-        if (ok && range && /^https?:\/\//i.test(inp.value.trim())) { ed.focus(); sel.removeAllRanges(); sel.addRange(range); document.execCommand('createLink', false, inp.value.trim()); saveDirs(); }
-      }),
-      tb('Clear formatting', 'Remove bold, italic and links from the selection', cmd('removeFormat')),
-      el('span', { class: 'sep' }),
-      tb('Undo', 'Undo', cmd('undo')), tb('Redo', 'Redo', cmd('redo')),
-      el('span', { class: 'spacer' }),
-      el('button', { onclick: showDirections }, 'Preview'),
-      el('button', { class: 'quiet', onclick: async () => {
-        const ok = await dialog({ icon: 'warn', title: 'Reset the directions?', body: 'This replaces your edited text with the original directions.', buttons: [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, danger: true, focus: true }] });
-        if (ok) { ed.innerHTML = defaultDirections(); delete DATA.directions; markDirty(); }
-      } }, 'Reset to default')),
-    ed)));
+    el('div', { class: 'rte-wrap' },
+      el('div', { class: 'rte-bar', role: 'toolbar', 'aria-label': 'Formatting' },
+        fmt, el('span', { class: 'sep' }),
+        tb('bold', 'Bold (Ctrl+B)', cmd('bold')), tb('italic', 'Italic (Ctrl+I)', cmd('italic')),
+        el('span', { class: 'sep' }),
+        tb('bullets', 'Bulleted list', cmd('insertUnorderedList')), tb('numbers', 'Numbered list', cmd('insertOrderedList')),
+        tb('link', 'Insert link', async () => {
+          const sel = window.getSelection(); const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+          const inp = el('input', { type: 'text', class: 'dlg-input', placeholder: 'https://' });
+          const ok = await dialog({ title: 'Add a link', body: [el('p', null, 'Select some text first, then paste the web address.'), inp], focus: inp, buttons: [{ label: 'Cancel', value: false }, { label: 'Add link', value: true, primary: true }] });
+          if (ok && range && /^https?:\/\//i.test(inp.value.trim())) { ed.focus(); sel.removeAllRanges(); sel.addRange(range); document.execCommand('createLink', false, inp.value.trim()); saveDirs(); }
+        }),
+        tb('clear', 'Clear formatting', cmd('removeFormat')),
+        el('span', { class: 'sep' }),
+        tb('undo', 'Undo (Ctrl+Z)', cmd('undo')), tb('redo', 'Redo (Ctrl+Shift+Z)', cmd('redo')),
+        el('span', { class: 'spacer' }),
+        el('button', { class: 'ghost', onclick: showDirections }, icon('eye'), 'Preview'),
+        el('button', { class: 'ghost danger-text', onclick: async () => {
+          const ok = await dialog({ icon: 'warn', title: 'Reset the directions?', body: 'This replaces your edited text with the original directions.', buttons: [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, danger: true, focus: true }] });
+          if (ok) { ed.innerHTML = defaultDirections(); delete DATA.directions; markDirty(); }
+        } }, icon('restore'), 'Reset to default')),
+      ed))));
 
   /* Manual sheet */
   const ms = addSheet('manual', 'Manual');
@@ -1587,7 +1619,7 @@ function renderDiscPanel() {
     tbl.append(el('tr', null,
       el('td', null, el('input', { type: 'text', value: d.name, oninput: e => { d.name = e.target.value; markDirty(); update(); } })),
       el('td', null, el('input', { type: 'text', value: d.codes.join(', '), oninput: e => { d.codes = e.target.value.split(',').map(normCode).filter(Boolean); markDirty(); update(); } })),
-      el('td', null, el('button', { class: 'quiet', title: 'Remove this discipline', onclick: () => { cat.disciplines.splice(i, 1); markDirty(); renderDiscPanel(); update(); } }, 'Remove'))));
+      el('td', null, el('button', { class: 'icon-btn del', title: `Remove ${d.name}`, 'aria-label': `Remove ${d.name}`, onclick: () => { cat.disciplines.splice(i, 1); markDirty(); renderDiscPanel(); update(); } }, icon('trash')))));
   });
   discCard.append(tbl, el('div', { class: 'row' }, el('button', { onclick: () => { cat.disciplines.push({ name: 'New discipline', codes: [] }); markDirty(); renderDiscPanel(); } }, '+ Add discipline'),
     el('span', { class: 'note' }, `For the ${cat.label} catalog.`)));
