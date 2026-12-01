@@ -440,6 +440,12 @@ table.courses .add-btn{color:var(--accent);border:1px solid var(--line);width:24
 table.courses .add-btn .ic{width:16px;height:16px}
 table.courses thead tr:first-child th.row-act{padding:4px}
 table.courses .add-btn:hover:not(:disabled){background:#e3ece7;border-color:var(--accent)}
+/* Courses: editable cells are the input itself, edge to edge like a spreadsheet; no box inside the cell. */
+table.courses td.cell-in{padding:0;position:relative;height:34px}
+table.courses td.cell-in input,table.courses td.cell-in select{position:absolute;inset:0;width:100%;height:100%;border:0!important;background-color:transparent;padding:0 8px}
+table.courses td.cell-in select{padding-right:26px!important}
+table.courses td.cell-in input:hover,table.courses td.cell-in select:hover{background-color:#f5f7f6}
+table.courses td.cell-in input:focus,table.courses td.cell-in select:focus{background-color:#fff;box-shadow:inset 0 0 0 2px var(--accent);outline:none}
 </style></head><body><script type="application/json" id="dp-mode">{"editor": true, "programTab": true}</script><script type="application/json" id="dp-data">{"schema": 1, "toolVersion": "7.2", "updated": "2026-11-30", "program": {"university": "University name", "college": "College name", "formTitle": "Degree Plan Form", "degree": "Degree name", "short": "New"}, "rules": {"groupLabel": "Groups", "groupItem": "group", "groupPick": 0, "electiveLabel": "Electives", "electiveShort": "EL", "electiveDepts": [], "electiveMinLevel": 3}, "specialRules": {}, "defaultCatalog": "", "equivalents": [], "courses": {}, "catalogs": {}}</script><script id="dp-app">(function () {
 'use strict';
 
@@ -1917,11 +1923,11 @@ function setupEditor() {
         onchange: e => { const now = courseTerms(c).filter(x => x !== t); if (e.target.checked) now.push(t); setCourseTerms(c, now); markDirty(); update(); } }));
       tbody.append(el('tr', null,
         el('td', null, k),
-        el('td', null, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
+        el('td', { class: 'cell-in' }, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
         termBox('F'), termBox('S'), termBox('R'),
-        el('td', null, el('input', { type: 'number', value: c.credits, min: 0, step: 1, style: { width: '60px' }, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
+        el('td', { class: 'cell-in' }, el('input', { type: 'number', value: c.credits, min: 0, step: 1, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
-        hasDisc ? el('td', null, discSelect(c)) : null,
+        hasDisc ? el('td', { class: 'cell-in' }, discSelect(c)) : null,
         el('td', { class: 'row-act' }, el('button', { class: 'icon-btn del', title: `Delete ${k}`, 'aria-label': `Delete ${k}`, onclick: async () => {
           const ok = await dialog({ icon: 'warn', title: `Delete ${k}?`, body: 'Students who enter this course will see "Not in course list".', buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true, focus: true }] });
           if (ok) { delete DATA.courses[k]; markDirty(); fillDatalist(); renderCourses(); update(); }

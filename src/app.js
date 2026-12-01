@@ -1475,11 +1475,11 @@ function setupEditor() {
         onchange: e => { const now = courseTerms(c).filter(x => x !== t); if (e.target.checked) now.push(t); setCourseTerms(c, now); markDirty(); update(); } }));
       tbody.append(el('tr', null,
         el('td', null, k),
-        el('td', null, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
+        el('td', { class: 'cell-in' }, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
         termBox('F'), termBox('S'), termBox('R'),
-        el('td', null, el('input', { type: 'number', value: c.credits, min: 0, step: 1, style: { width: '60px' }, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
+        el('td', { class: 'cell-in' }, el('input', { type: 'number', value: c.credits, min: 0, step: 1, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
-        hasDisc ? el('td', null, discSelect(c)) : null,
+        hasDisc ? el('td', { class: 'cell-in' }, discSelect(c)) : null,
         el('td', { class: 'row-act' }, el('button', { class: 'icon-btn del', title: `Delete ${k}`, 'aria-label': `Delete ${k}`, onclick: async () => {
           const ok = await dialog({ icon: 'warn', title: `Delete ${k}?`, body: 'Students who enter this course will see "Not in course list".', buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true, focus: true }] });
           if (ok) { delete DATA.courses[k]; markDirty(); fillDatalist(); renderCourses(); update(); }
