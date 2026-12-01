@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "toolVersion": "7.0",
- "updated": "2026-11-03",
+ "toolVersion": "7.2",
+ "updated": "2026-11-30",
  "program": {
   "university": "UNIVERSITY OF ALASKA ANCHORAGE",
   "college": "College of Engineering",
@@ -23,6 +23,14 @@
    "ENGR"
   ],
   "electiveMinLevel": 3
+ },
+ "specialRules": {
+  "teSubstitution": {
+   "label": "Footnote 3",
+   "electives": 3,
+   "credits": 9,
+   "note": "Footnote 3 requires a GPA of 3.00 or higher before enrolling in the third technical elective. Confirm with your advisor."
+  }
  },
  "defaultCatalog": "2627",
  "equivalents": [
@@ -75,547 +83,858 @@
  "courses": {
   "AE A403": {
    "name": "Arctic Engineering",
-   "offered": "",
+   "terms": [
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "AEST A601": {
    "name": "Aquatic Process Chemistry",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "AKNS": {
    "name": "Alaska Native Studies GER",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "ART A160": {
    "name": "Art Appreciation",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "BA A151": {
    "name": "Business Foundations",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "BIO A178": {
    "name": "Fundamentals of Oceanography",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "BIOL A271": {
    "name": "Principles of Ecology",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "BS": {
    "name": "Basic Science",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "CE A150": {
    "name": "Applied Engineering Analysis",
-   "offered": "",
+   "terms": [
+    "F"
+   ],
    "credits": 1
   },
   "CE A201": {
    "name": "Intro to Civil Engineering",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 1
   },
   "CE A206": {
    "name": "Civil 3D",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 1
   },
   "CE A310": {
    "name": "Intro to Geotech Engr and Lab",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 4
   },
   "CE A334": {
    "name": "Properties of Materials and Lab",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A341": {
    "name": "Intro Environmental Engr.",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A344": {
    "name": "Water Resources Engr.",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "CE A351": {
    "name": "Structural Analysis",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 4
   },
   "CE A403": {
    "name": "Arctic Engineering",
-   "offered": "",
+   "terms": [
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "CE A405": {
    "name": "Transportation Engineering I",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A406": {
    "name": "Transportation Engineering II",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A410": {
    "name": "Foundation Engineering",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A414": {
    "name": "Soil Strength and Slope Stability",
-   "offered": "",
+   "terms": [
+    "F"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Geotechnical"
   },
   "CE A420": {
    "name": "Transportation Engineering I",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A421": {
    "name": "Transportation Engineering II",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A422": {
    "name": "Foundation Engineering",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A423": {
    "name": "Traffic Engineering",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Transportation"
   },
   "CE A424": {
    "name": "Pavement Design",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Transportation"
   },
   "CE A425": {
    "name": "Highway Engineering",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Transportation"
   },
   "CE A426": {
    "name": "Traffic Modeling and Simulation",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Transportation"
   },
   "CE A431": {
    "name": "Structural Analysis",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 4
   },
   "CE A432": {
    "name": "Steel Design",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A433": {
    "name": "Reinforced Concrete Design",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A435": {
    "name": "Soil Mechanics",
-   "offered": "",
+   "terms": [
+    "S"
+   ],
    "credits": 4
   },
   "CE A437": {
    "name": "Project Planning",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 1
   },
   "CE A438": {
    "name": "Design of Engr. Systems",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A441": {
    "name": "Intro Environmental Engr.",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A442": {
    "name": "Environmental Systems Design",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A445": {
    "name": "Chem and Phys Water and Wastewater Treatment",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "CE A446": {
    "name": "Biological Treatment Processes",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Environmental"
   },
   "CE A447": {
    "name": "Advanced Unit Processes",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Environmental"
   },
   "CE A451": {
    "name": "Advanced Structural Analysis",
-   "offered": "",
+   "terms": [
+    "F"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Structural"
   },
   "CE A454": {
    "name": "Timber Design",
-   "offered": "",
+   "terms": [
+    "F"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Structural"
   },
   "CE A461": {
    "name": "Hydrology Engineering",
-   "offered": "F",
+   "terms": [
+    "F"
+   ],
    "credits": 3
   },
   "CE A462": {
    "name": "Surface Water Dynamics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Water Resources"
   },
   "CE A464": {
    "name": "Hydraulics Engineering",
-   "offered": "S",
+   "terms": [
+    "S"
+   ],
    "credits": 3
   },
   "CE A475": {
    "name": "Design of Ports and Harbors",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A476": {
    "name": "Coastal Engineering",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A479": {
    "name": "Sediment Transport and Coastal Processes",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A4XX": {
    "name": "CE Tech Elective",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CE A611": {
    "name": "Geotechnical Earthquake Engineering",
-   "offered": "",
+   "terms": [
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Geotechnical"
   },
   "CE A612": {
    "name": "Advanced Foundation Design",
-   "offered": "",
+   "terms": [
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Geotechnical"
   },
   "CE A631": {
    "name": "Structural Finite Elements",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Structural"
   },
   "CE A639": {
    "name": "Loads on Structures",
-   "offered": "",
+   "terms": [
+    "F"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Structural"
   },
   "CE A663": {
    "name": "Ground Water Dynamics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
-   "te": true
+   "te": true,
+   "disc": "Water Resources"
   },
   "CE A674": {
    "name": "Waves, Tides, and Ocean Processes for Engineers",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3,
    "te": true
   },
   "CHEM A105": {
    "name": "General Chemistry I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "CHEM A105L": {
    "name": "General Chemistry I Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "CHEM A106": {
    "name": "General Chemistry II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "CHEM A106L": {
    "name": "General Chemistry II Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "COMM A111": {
    "name": "Oral Communications",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ENGL A211": {
    "name": "Writing & the Humanities",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ENGL A212": {
    "name": "Technical Writing",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ENGR A151": {
    "name": "Engr. Practices I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "ENGR A161": {
    "name": "Engr. Practices II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ENGR A261": {
    "name": "Engr. Practices II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A103": {
    "name": "Engr. Graphics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A103L": {
    "name": "Engr. Graphics Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 0
   },
   "ES A106": {
    "name": "Engr. Graphics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 2
   },
   "ES A209": {
    "name": "Engineering Statics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "ES A210": {
    "name": "Engineering Dynamics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A261": {
    "name": "Engr. Practices II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A302": {
    "name": "Engr. Data Analysis",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A331": {
    "name": "Mechanics of Materials",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "ES A341": {
    "name": "Fluid Mechanics and Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 4
   },
   "ES A341L": {
    "name": "Fluids Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "ESM A450": {
    "name": "Econ. Analysis & Operation",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "FA": {
    "name": "Fine Arts",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "GEO A155": {
    "name": "Fundamentals of Surveying",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "GEOL A111": {
    "name": "Physical Geology",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "GEOL A115": {
    "name": "Environmental Geology",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "GEOL A178": {
    "name": "Fundamentals of Oceanography",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "HU1": {
    "name": "Humanities",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "HU2": {
    "name": "Humanities",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "MATH A251": {
    "name": "Calculus I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 4
   },
   "MATH A251F": {
    "name": "F.A.T. Calculus I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 6
   },
   "MATH A252": {
    "name": "Calculus II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 4
   },
   "MATH A252F": {
    "name": "F.A.T. Calculus II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 6
   },
   "MATH A253": {
    "name": "Calculus III",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 4
   },
   "MATH A302": {
    "name": "Differential Equations",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "MATH A314": {
    "name": "Linear Algebra",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHIL A101": {
    "name": "Introduction to Logic",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHIL A201": {
    "name": "Introduction to Philosophy",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHIL A305": {
    "name": "Professional Ethics",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHYS A211": {
    "name": "General Physics I",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHYS A211L": {
    "name": "General Physics I Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "PHYS A212": {
    "name": "General Physics II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHYS A212L": {
    "name": "General Physics II Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "PHYS A214": {
    "name": "General Physics II",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "PHYS A214L": {
    "name": "General Physics II Lab",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 1
   },
   "PSY A111": {
    "name": "General Psychology",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "SS1": {
    "name": "Social Science 1",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "SS2": {
    "name": "Social Science 2",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "TE1": {
    "name": "Technical Elective",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "TE2": {
    "name": "Technical Elective",
-   "offered": "",
+   "terms": [
+    "F",
+    "S",
+    "R"
+   ],
    "credits": 3
   },
   "WRTG A111": {
    "name": "Writing Across Contexts",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   },
   "WRTG A212": {
    "name": "Writing and the Professions",
-   "offered": "",
+   "terms": [
+    "F",
+    "S"
+   ],
    "credits": 3
   }
  },
@@ -4102,15 +4421,15 @@
   "2627": {
    "label": "2026–2027",
    "startYear": 2026,
-   "image": "charts/2627.png",
-   "width": 795,
-   "height": 1030,
+   "image": "charts/2627.jpg",
+   "width": 1221,
+   "height": 1582,
    "boxes": [
     {
-     "x": 66,
-     "y": 231,
-     "w": 79,
-     "h": 53,
+     "x": 99,
+     "y": 348,
+     "w": 121,
+     "h": 82,
      "req": [
       [
        "COMM A111"
@@ -4118,10 +4437,10 @@
      ]
     },
     {
-     "x": 159,
-     "y": 231,
-     "w": 79,
-     "h": 53,
+     "x": 242,
+     "y": 348,
+     "w": 121,
+     "h": 82,
      "req": [
       [
        "WRTG A111"
@@ -4129,10 +4448,10 @@
      ]
     },
     {
-     "x": 252,
-     "y": 232,
-     "w": 78,
-     "h": 53,
+     "x": 384,
+     "y": 350,
+     "w": 122,
+     "h": 82,
      "req": [
       [
        "CHEM A105",
@@ -4141,10 +4460,10 @@
      ]
     },
     {
-     "x": 520,
-     "y": 232,
-     "w": 66,
-     "h": 53,
+     "x": 797,
+     "y": 350,
+     "w": 102,
+     "h": 82,
      "req": [
       [
        "ENGR A151"
@@ -4152,10 +4471,10 @@
      ]
     },
     {
-     "x": 611,
-     "y": 232,
-     "w": 75,
-     "h": 53,
+     "x": 939,
+     "y": 350,
+     "w": 115,
+     "h": 82,
      "req": [
       [
        "MATH A251"
@@ -4163,10 +4482,10 @@
      ]
     },
     {
-     "x": 711,
-     "y": 233,
-     "w": 69,
-     "h": 53,
+     "x": 1091,
+     "y": 352,
+     "w": 107,
+     "h": 81,
      "req": [
       [
        "ES A106"
@@ -4174,10 +4493,10 @@
      ]
     },
     {
-     "x": 448,
-     "y": 238,
-     "w": 60,
-     "h": 44,
+     "x": 682,
+     "y": 349,
+     "w": 101,
+     "h": 85,
      "req": [
       [
        "CE A150"
@@ -4185,10 +4504,10 @@
      ]
     },
     {
-     "x": 714,
-     "y": 319,
-     "w": 73,
-     "h": 55,
+     "x": 1097,
+     "y": 485,
+     "w": 112,
+     "h": 84,
      "req": [
       [
        "GEO A155"
@@ -4196,10 +4515,10 @@
      ]
     },
     {
-     "x": 490,
-     "y": 320,
-     "w": 79,
-     "h": 53,
+     "x": 752,
+     "y": 486,
+     "w": 121,
+     "h": 82,
      "req": [
       [
        "PHYS A211",
@@ -4208,10 +4527,10 @@
      ]
     },
     {
-     "x": 351,
-     "y": 321,
-     "w": 79,
-     "h": 52,
+     "x": 538,
+     "y": 486,
+     "w": 120,
+     "h": 82,
      "req": [
       [
        "ES A261"
@@ -4219,10 +4538,10 @@
      ]
     },
     {
-     "x": 614,
-     "y": 321,
-     "w": 71,
-     "h": 52,
+     "x": 942,
+     "y": 486,
+     "w": 110,
+     "h": 82,
      "req": [
       [
        "MATH A252"
@@ -4230,10 +4549,10 @@
      ]
     },
     {
-     "x": 160,
-     "y": 324,
-     "w": 79,
-     "h": 53,
+     "x": 244,
+     "y": 492,
+     "w": 121,
+     "h": 82,
      "req": [
       [
        "WRTG A212"
@@ -4247,10 +4566,10 @@
      ]
     },
     {
-     "x": 614,
-     "y": 420,
-     "w": 74,
-     "h": 53,
+     "x": 942,
+     "y": 640,
+     "w": 115,
+     "h": 81,
      "req": [
       [
        "MATH A253"
@@ -4258,10 +4577,10 @@
      ]
     },
     {
-     "x": 66,
-     "y": 421,
-     "w": 79,
-     "h": 53,
+     "x": 99,
+     "y": 641,
+     "w": 121,
+     "h": 82,
      "req": [
       [
        "SS1"
@@ -4269,10 +4588,10 @@
      ]
     },
     {
-     "x": 160,
-     "y": 422,
-     "w": 75,
-     "h": 53,
+     "x": 244,
+     "y": 642,
+     "w": 115,
+     "h": 82,
      "req": [
       [
        "BS"
@@ -4295,10 +4614,10 @@
      ]
     },
     {
-     "x": 252,
-     "y": 422,
-     "w": 78,
-     "h": 53,
+     "x": 384,
+     "y": 642,
+     "w": 122,
+     "h": 82,
      "req": [
       [
        "CHEM A106",
@@ -4307,10 +4626,10 @@
      ]
     },
     {
-     "x": 471,
-     "y": 422,
-     "w": 78,
-     "h": 53,
+     "x": 722,
+     "y": 642,
+     "w": 121,
+     "h": 82,
      "req": [
       [
        "ES A209"
@@ -4318,10 +4637,10 @@
      ]
     },
     {
-     "x": 701,
-     "y": 422,
-     "w": 64,
-     "h": 51,
+     "x": 1077,
+     "y": 643,
+     "w": 99,
+     "h": 78,
      "req": [
       [
        "CE A201"
@@ -4329,10 +4648,10 @@
      ]
     },
     {
-     "x": 614,
-     "y": 512,
-     "w": 74,
-     "h": 53,
+     "x": 942,
+     "y": 781,
+     "w": 115,
+     "h": 81,
      "req": [
       [
        "MATH A302"
@@ -4340,10 +4659,10 @@
      ]
     },
     {
-     "x": 68,
-     "y": 513,
-     "w": 79,
-     "h": 52,
+     "x": 102,
+     "y": 782,
+     "w": 121,
+     "h": 81,
      "req": [
       [
        "HU1"
@@ -4354,10 +4673,10 @@
      ]
     },
     {
-     "x": 159,
-     "y": 513,
-     "w": 76,
-     "h": 53,
+     "x": 241,
+     "y": 783,
+     "w": 117,
+     "h": 81,
      "req": [
       [
        "PHIL A305"
@@ -4365,10 +4684,10 @@
      ]
     },
     {
-     "x": 343,
-     "y": 513,
-     "w": 79,
-     "h": 53,
+     "x": 525,
+     "y": 783,
+     "w": 121,
+     "h": 81,
      "req": [
       [
        "ES A302"
@@ -4376,10 +4695,10 @@
      ]
     },
     {
-     "x": 471,
-     "y": 513,
-     "w": 78,
-     "h": 53,
+     "x": 722,
+     "y": 783,
+     "w": 121,
+     "h": 81,
      "req": [
       [
        "ES A210"
@@ -4387,10 +4706,10 @@
      ]
     },
     {
-     "x": 67,
-     "y": 610,
-     "w": 79,
-     "h": 53,
+     "x": 100,
+     "y": 932,
+     "w": 121,
+     "h": 82,
      "req": [
       [
        "SS2"
@@ -4398,10 +4717,10 @@
      ]
     },
     {
-     "x": 257,
-     "y": 610,
-     "w": 70,
-     "h": 53,
+     "x": 393,
+     "y": 932,
+     "w": 107,
+     "h": 82,
      "req": [
       [
        "CE A341"
@@ -4409,10 +4728,10 @@
      ]
     },
     {
-     "x": 341,
-     "y": 610,
-     "w": 58,
-     "h": 53,
+     "x": 522,
+     "y": 932,
+     "w": 90,
+     "h": 82,
      "req": [
       [
        "ES A341"
@@ -4420,10 +4739,10 @@
      ]
     },
     {
-     "x": 414,
-     "y": 610,
-     "w": 61,
-     "h": 53,
+     "x": 634,
+     "y": 932,
+     "w": 94,
+     "h": 82,
      "req": [
       [
        "ES A341L"
@@ -4431,10 +4750,10 @@
      ]
     },
     {
-     "x": 523,
-     "y": 610,
-     "w": 71,
-     "h": 55,
+     "x": 803,
+     "y": 932,
+     "w": 108,
+     "h": 85,
      "req": [
       [
        "CE A334"
@@ -4442,10 +4761,10 @@
      ]
     },
     {
-     "x": 617,
-     "y": 612,
-     "w": 72,
-     "h": 52,
+     "x": 947,
+     "y": 934,
+     "w": 111,
+     "h": 82,
      "req": [
       [
        "ES A331"
@@ -4453,10 +4772,10 @@
      ]
     },
     {
-     "x": 253,
-     "y": 707,
-     "w": 78,
-     "h": 54,
+     "x": 386,
+     "y": 1081,
+     "w": 120,
+     "h": 83,
      "req": [
       [
        "CE A442"
@@ -4464,10 +4783,10 @@
      ]
     },
     {
-     "x": 431,
-     "y": 707,
-     "w": 81,
-     "h": 54,
+     "x": 661,
+     "y": 1082,
+     "w": 124,
+     "h": 82,
      "req": [
       [
        "CE A420"
@@ -4475,10 +4794,10 @@
      ]
     },
     {
-     "x": 525,
-     "y": 707,
-     "w": 79,
-     "h": 54,
+     "x": 806,
+     "y": 1082,
+     "w": 120,
+     "h": 82,
      "req": [
       [
        "CE A310"
@@ -4486,10 +4805,10 @@
      ]
     },
     {
-     "x": 618,
-     "y": 708,
-     "w": 70,
-     "h": 52,
+     "x": 948,
+     "y": 1082,
+     "w": 109,
+     "h": 81,
      "req": [
       [
        "CE A351"
@@ -4497,10 +4816,10 @@
      ]
     },
     {
-     "x": 158,
-     "y": 709,
-     "w": 79,
-     "h": 53,
+     "x": 240,
+     "y": 1085,
+     "w": 122,
+     "h": 81,
      "req": [
       [
        "ESM A450"
@@ -4508,10 +4827,10 @@
      ]
     },
     {
-     "x": 711,
-     "y": 709,
-     "w": 66,
-     "h": 52,
+     "x": 1092,
+     "y": 1085,
+     "w": 101,
+     "h": 79,
      "req": [
       [
        "CE A206"
@@ -4519,10 +4838,10 @@
      ]
     },
     {
-     "x": 341,
-     "y": 806,
-     "w": 69,
-     "h": 54,
+     "x": 521,
+     "y": 1234,
+     "w": 107,
+     "h": 83,
      "req": [
       [
        "CE A461"
@@ -4530,17 +4849,17 @@
      ]
     },
     {
-     "x": 156,
-     "y": 807,
-     "w": 79,
-     "h": 53,
+     "x": 238,
+     "y": 1236,
+     "w": 121,
+     "h": 81,
      "te": 1
     },
     {
-     "x": 620,
-     "y": 807,
-     "w": 69,
-     "h": 51,
+     "x": 952,
+     "y": 1236,
+     "w": 106,
+     "h": 78,
      "req": [
       [
        "CE A432"
@@ -4548,10 +4867,10 @@
      ]
     },
     {
-     "x": 436,
-     "y": 808,
-     "w": 70,
-     "h": 51,
+     "x": 668,
+     "y": 1236,
+     "w": 108,
+     "h": 78,
      "req": [
       [
        "CE A421"
@@ -4559,10 +4878,10 @@
      ]
     },
     {
-     "x": 710,
-     "y": 808,
-     "w": 69,
-     "h": 50,
+     "x": 1089,
+     "y": 1236,
+     "w": 107,
+     "h": 78,
      "req": [
       [
        "CE A437"
@@ -4570,10 +4889,10 @@
      ]
     },
     {
-     "x": 528,
-     "y": 809,
-     "w": 70,
-     "h": 50,
+     "x": 810,
+     "y": 1238,
+     "w": 108,
+     "h": 78,
      "req": [
       [
        "CE A410"
@@ -4581,10 +4900,10 @@
      ]
     },
     {
-     "x": 89,
-     "y": 817,
-     "w": 36,
-     "h": 33,
+     "x": 133,
+     "y": 1250,
+     "w": 57,
+     "h": 51,
      "req": [
       [
        "AKNS"
@@ -4592,10 +4911,10 @@
      ]
     },
     {
-     "x": 63,
-     "y": 900,
-     "w": 79,
-     "h": 53,
+     "x": 94,
+     "y": 1379,
+     "w": 122,
+     "h": 81,
      "req": [
       [
        "FA"
@@ -4606,17 +4925,17 @@
      ]
     },
     {
-     "x": 155,
-     "y": 900,
-     "w": 80,
-     "h": 54,
+     "x": 236,
+     "y": 1379,
+     "w": 122,
+     "h": 82,
      "te": 2
     },
     {
-     "x": 340,
-     "y": 902,
-     "w": 80,
-     "h": 51,
+     "x": 520,
+     "y": 1381,
+     "w": 123,
+     "h": 78,
      "req": [
       [
        "CE A464"
@@ -4624,10 +4943,10 @@
      ]
     },
     {
-     "x": 525,
-     "y": 902,
-     "w": 76,
-     "h": 51,
+     "x": 806,
+     "y": 1382,
+     "w": 116,
+     "h": 78,
      "req": [
       [
        "CE A403"
@@ -4635,10 +4954,10 @@
      ]
     },
     {
-     "x": 619,
-     "y": 902,
-     "w": 72,
-     "h": 50,
+     "x": 950,
+     "y": 1381,
+     "w": 110,
+     "h": 77,
      "req": [
       [
        "CE A433"
@@ -4646,10 +4965,10 @@
      ]
     },
     {
-     "x": 709,
-     "y": 902,
-     "w": 76,
-     "h": 49,
+     "x": 1089,
+     "y": 1382,
+     "w": 117,
+     "h": 75,
      "req": [
       [
        "CE A438"

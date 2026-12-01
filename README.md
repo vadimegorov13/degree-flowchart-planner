@@ -1,6 +1,6 @@
 # Degree Flowchart Planner
 
-A stand-alone, offline degree planner built around a program's own flow chart. Students type in their courses by semester, and the matching boxes on the flow chart color in: **green** for completed, **yellow** for in progress, **red** for planned, and **black** for a course placed in a semester it isn't offered.
+A stand-alone, offline degree planner built around a program's own flow chart. Students type in their courses by semester, and the matching boxes on the flow chart color in: **green** for completed, **yellow** for in progress, **red** for planned, and **black** for a course placed in a term it isn't offered (summer included).
 
 The whole tool is a single HTML file. It opens in any browser, needs no server, no login and no install, and keeps student data on the student's own computer. Saved plans are HTML files too, so a student can email their plan to an advisor, who double-clicks it to see the plan.
 
@@ -10,7 +10,7 @@ The example in this repo is the **Bachelor of Science in Civil Engineering (BSCE
 
 ## Try it
 
-1. Download [`dist/BSCE_DegreePlan_TEMPLATE_v7.0.html`](dist/BSCE_DegreePlan_TEMPLATE_v7.0.html) and open it in Chrome, Edge, Firefox or Safari.
+1. Download [`dist/BSCE_DegreePlan_TEMPLATE_v7.2.html`](dist/BSCE_DegreePlan_TEMPLATE_v7.2.html) and open it in Chrome, Edge, Firefox or Safari.
 2. Click **Open plan** and choose one of the sample plans in [`examples/`](examples/). They are made-up students on different catalog years.
 3. Change a course, then press **Ctrl+S** (or **⌘S**) to save your own copy.
 
@@ -24,7 +24,8 @@ The example in this repo is the **Bachelor of Science in Civil Engineering (BSCE
 - Requirement rules:
   - **Pick N of M groups**, for example 4 of 5 disciplines. An extra group, or a second course in the same group, overflows into the elective pool.
   - **Elective slots** filled in term order from an approved list. Each box shows which course fills it.
-  - Warnings for duplicate courses, wrong-semester courses, unapproved electives and electives beyond the available slots.
+  - **Per-degree special rules.** The BSCE's footnote 3 lets three technical electives in one discipline replace a discipline course.
+  - Problems stand out in a callout above the summary: courses in a term they aren't offered (Fall, Spring or Summer), unknown courses, duplicates, unapproved electives and electives beyond the available slots. Click one to jump to its row.
 - Per-year summer terms, add and remove rows and years, and a Tab order that runs down each term.
 - **Save plan** creates a new file every time (`Smith_2425_DegreePlan_2026-11-04_1430.html`), so earlier versions are always kept.
 - A two-page printout: the whole flow chart on one page, the semester plan and requirement summary on the other.
@@ -37,7 +38,7 @@ The example in this repo is the **Bachelor of Science in Civil Engineering (BSCE
   - Add catalog years from a chart image, copying boxes from an earlier year.
   - Drag and resize boxes, and search for them.
   - Set which courses fill each box. `A + B` means both belong in the box; `A | B` means either one.
-- **Courses:** the course list, Fall-only and Spring-only flags, the elective list, and old-to-new course number equivalents. Courses can be pasted from a spreadsheet.
+- **Courses:** the course list, Fall / Spring / Summer checkboxes for the terms each course runs in, the elective list (with each elective's discipline), and old-to-new course number equivalents. Courses can be pasted from a spreadsheet.
 - **Directions:** a small word processor for the help pop-up students see.
 - **Manual:** step-by-step instructions inside the file.
 - **Download template** produces the blank file you hand out. **Download editor file** saves your working copy.
@@ -67,25 +68,38 @@ A browser can't overwrite the HTML file it has open, so every save creates a new
 | Path | What it is |
 |---|---|
 | `src/app.js`, `src/app.css` | The whole application: rules engine, plan grid, chart, editor |
-| `data/uaa-bsce/program.json` | The UAA BSCE example: program names, rules, courses, equivalents, catalog years and box positions |
-| `data/uaa-bsce/charts/*.png` | Flow chart images, one per catalog year |
-| `scripts/build.py` | Builds the two HTML files from `src/` and a program folder (standard library Python only) |
-| `dist/` | Prebuilt template and editor for the example |
+| `degrees/<id>/` | One folder per degree: `program.json` (names, rules, special rules, courses, equivalents, catalog years, box positions), `charts/*.png` and an optional `directions.html` |
+| `degrees/uaa-bsce/` | The UAA BSCE |
+| `degrees/_blank/` | No courses and no charts: builds the blank editor for setting up a new degree |
+| `scripts/build.py` | Builds the HTML files from `src/` and a degree folder (standard library Python only) |
+| `scripts/import_editor.py` | Brings an edited editor file back into its degree folder |
+| `tests/` | Rules engine tests (`node --test`) |
+| `dist/` | Prebuilt template and editor for each degree, plus the blank editor |
 | `examples/` | Sample plans (fictional students) |
 | `docs/` | [Adapting it to your program](docs/ADAPTING.md), [how it works](docs/HOW-IT-WORKS.md), screenshots |
 
 ## Build from source
 
 ```bash
-python3 scripts/build.py data/uaa-bsce
-# wrote dist/BSCE_DegreePlan_TEMPLATE_v7.0.html
-# wrote dist/BSCE_DegreePlan_EDITOR_v7.0.html
+python3 scripts/build.py --all
+# wrote dist/BSCE_DegreePlan_TEMPLATE_v7.2.html
+# wrote dist/BSCE_DegreePlan_EDITOR_v7.2.html
+# wrote dist/Blank_DegreePlan_EDITOR_v7.2.html with Program tab
 ```
+
+`python3 scripts/build.py degrees/uaa-bsce` builds just one degree.
 
 This standard build is the one to hand to advisors. The program is fixed by `program.json` (UAA BSCE), and the editor has no Program tab. To adapt the tool to a different program, build an editor that has the Program tab and the course import / remove-all tools:
 
 ```bash
-python3 scripts/build.py data/uaa-bsce --program-tab
+python3 scripts/build.py degrees/uaa-bsce --program-tab
+```
+
+When the program owner edits courses or boxes in their editor and sends the file back, bring the changes into the folder before the next build:
+
+```bash
+python3 scripts/import_editor.py ~/Downloads/BSCE_DegreePlan_EDITOR_v7.2_….html degrees/uaa-bsce           # shows the differences
+python3 scripts/import_editor.py ~/Downloads/BSCE_DegreePlan_EDITOR_v7.2_….html degrees/uaa-bsce --write   # writes them
 ```
 
 An editor keeps its build type when it saves new files. There are no dependencies and no bundler. Edit `src/app.js` or `src/app.css`, rebuild, and open the file in a browser.
@@ -97,7 +111,7 @@ Nothing is sent over the network. The page loads no external scripts, fonts or i
 ## Limitations
 
 - Terms are Fall, Spring and Summer. Quarter systems aren't supported.
-- Prerequisites, grade minimums and GPA aren't checked. The flow chart shows them, and the advisor confirms them.
+- Prerequisites, grade minimums and GPA aren't checked. The flow chart shows them, and the advisor confirms them. Rules that depend on GPA (like the BSCE's footnote 3) show a note instead.
 - Some mail systems flag `.html` attachments. Zip the file or share it from a drive if that happens.
 - Each file is about 2–3 MB because the chart images are embedded.
 
@@ -109,4 +123,4 @@ Based on an Excel "live flow chart" used for advising and the Intro to Civil Eng
 
 The code (`src/`, `scripts/`) is released under the [MIT License](LICENSE).
 
-The University of Alaska Anchorage name, flow chart images and course information in `data/uaa-bsce/` belong to the University of Alaska Anchorage and are included only as an example. Replace them with your own program's material when you adapt the tool.
+The University of Alaska Anchorage name, flow chart images and course information in `degrees/uaa-bsce/` belong to the University of Alaska Anchorage and are included only as an example. Replace them with your own program's material when you adapt the tool.

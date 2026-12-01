@@ -15,17 +15,24 @@ const SC = '<' + '/script>', ST = '<' + '/style>';
 const TERMS = ['fall', 'spring', 'summer'];
 const TERM_NAME = { fall: 'Fall', spring: 'Spring', summer: 'Summer' };
 const TERM_LETTER = { fall: 'F', spring: 'S', summer: 'R' };
+const TERM_WORD = { F: 'Fall', S: 'Spring', R: 'Summer' };
 const ROWS = 6, YEARS = 6;
-const STORE_KEY = 'bsce-degree-plan-autosave-v1';
-// Program names and rule settings. Defaults are UAA's BSCE; the editor's Program tab changes them.
-DATA.program = Object.assign({ university: 'UNIVERSITY OF ALASKA ANCHORAGE', college: 'College of Engineering', formTitle: 'Civil Engineering - Degree Plan Form',
-  degree: 'Bachelor of Science in Civil Engineering', short: 'BSCE' }, DATA.program || {});
-DATA.rules = Object.assign({ groupLabel: 'Disciplines', groupItem: 'discipline', groupPick: 4, electiveLabel: 'Technical electives', electiveShort: 'TE',
-  electiveDepts: ['CE', 'ES', 'ESM', 'AE', 'ENGR'], electiveMinLevel: 3 }, DATA.rules || {});
-const PG = () => DATA.program, RU = () => DATA.rules;
+// Program names and rule settings come from the degree folder's program.json; these generic defaults fill any gaps.
+DATA.program = Object.assign({ university: 'University', college: 'College', formTitle: 'Degree Plan Form', degree: 'Degree', short: 'Degree' }, DATA.program || {});
+DATA.rules = Object.assign({ groupLabel: 'Groups', groupItem: 'group', groupPick: 0, electiveLabel: 'Electives', electiveShort: 'EL',
+  electiveDepts: [], electiveMinLevel: 3 }, DATA.rules || {});
+DATA.courses = DATA.courses || {};
+DATA.catalogs = DATA.catalogs || {};
+// Rules that only some degrees use, switched on in program.json (for example teSubstitution for UAA BSCE's footnote 3).
+DATA.specialRules = DATA.specialRules || {};
+const PG = () => DATA.program, RU = () => DATA.rules, SR = () => DATA.specialRules;
 const pickN = () => Math.max(0, Number(RU().groupPick) || 0);
 const electiveOne = () => String(RU().electiveLabel || 'elective').replace(/s$/i, '').toLowerCase();
 const shortName = () => String(PG().short || 'Degree').replace(/[^A-Za-z0-9_-]+/g, '') || 'Degree';
+// One autosave slot per degree. Files before 7.2 used a single BSCE key, still read as a fallback.
+const STORE_KEY = shortName().toLowerCase() + '-degree-plan-autosave-v1';
+const OLD_STORE_KEY = 'bsce-degree-plan-autosave-v1';
+const PLAN_KIND = 'degree-plan', OLD_PLAN_KIND = 'bsce-degree-plan';
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 
 let editorDirty = false;
@@ -48,10 +55,39 @@ const el = (tag, attrs, ...kids) => {
   return n;
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Small inline icons (24x24 paths), so toolbars can be icon buttons without loading anything.
+const ICONS = {
+  bold: 'M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z',
+  italic: 'M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z',
+  bullets: 'M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z',
+  numbers: 'M2 17h2v.5H3v1h1v.5H2v1h3v-4H2v1zm1-9h1V4H2v1h1v3zm-1 3h1.8L2 13.1v.9h3v-1H3.2L5 10.9V10H2v1zm5-6v2h14V5H7zm0 14h14v-2H7v2zm0-6h14v-2H7v2z',
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  clear: 'M3.27 5L2 6.27l6.97 6.97L6.5 19h3l1.57-3.66L16.73 21 18 19.73 3.55 5.27 3.27 5zM6 5v.18L8.82 8h2.4l-.72 1.68 2.1 2.1L14.21 8H20V5H6z',
+  undo: 'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
+  redo: 'M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z',
+  eye: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+  restore: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18z',
+  trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  zoomIn: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm.5-7H9v2H7v1h2v2h1v-2h2V9h-2z',
+  zoomOut: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z',
+  fitHeight: 'M13 6.99h3L12 3 8 6.99h3v10.02H8L12 21l4-3.99h-3z',
+  fitWidth: 'M17 13v3l4-4-4-4v3H7V8l-4 4 4 4v-3z',
+  fullscreen: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+  layers: 'M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z',
+  info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
+};
+function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'ic');
+  path.setAttribute('d', ICONS[name]); svg.append(path);
+  return svg;
+}
 function store(get, val) {
   try {
-    if (get) return localStorage.getItem(STORE_KEY);
-    if (val === null) localStorage.removeItem(STORE_KEY);
+    if (get) return localStorage.getItem(STORE_KEY) || (shortName() === 'BSCE' ? localStorage.getItem(OLD_STORE_KEY) : null);
+    if (val === null) { localStorage.removeItem(STORE_KEY); if (shortName() === 'BSCE') localStorage.removeItem(OLD_STORE_KEY); }
     else localStorage.setItem(STORE_KEY, val);
   } catch (e) { return null; }
 }
@@ -88,6 +124,36 @@ function rebuildCanon() {
 const canon = c => CANON[c] || c;
 function course(code) {
   return DATA.courses[code] || DATA.courses[canon(code)] || null;
+}
+// Terms a course runs in, as letters: F (Fall), S (Spring), R (Summer). An empty list means not set, so it is never flagged.
+// Files before 7.2 had offered: 'F' (Fall only), 'S' (Spring only) or '' (Fall & Spring); they convert here.
+function courseTerms(c) {
+  if (!c) return [];
+  if (Array.isArray(c.terms)) return c.terms;
+  return c.offered === 'F' ? ['F'] : c.offered === 'S' ? ['S'] : ['F', 'S'];
+}
+function setCourseTerms(c, terms) {
+  c.terms = ['F', 'S', 'R'].filter(t => terms.includes(t));
+  delete c.offered;
+}
+for (const k in DATA.courses) setCourseTerms(DATA.courses[k], courseTerms(DATA.courses[k]));
+// ['S', 'R'] -> "Spring and Summer"; ['F', 'S', 'R'] -> "Fall, Spring and Summer".
+function termsText(terms) {
+  const w = terms.map(t => TERM_WORD[t]);
+  return w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1];
+}
+// "F", "fs", "S R", "Fall, Summer", "Su" -> ['F', 'R'] etc. Blank -> Fall and Spring.
+function parseTerms(text) {
+  const t = String(text || '').toUpperCase();
+  if (!t.trim()) return ['F', 'S'];
+  const out = new Set();
+  for (const w of t.split(/[^A-Z]+/).filter(Boolean)) {
+    if (/^(FALL|FA)$/.test(w)) out.add('F');
+    else if (/^(SPRING|SP)$/.test(w)) out.add('S');
+    else if (/^(SUMMER|SU|SUM)$/.test(w)) out.add('R');
+    else for (const ch of w) if (ch === 'F' || ch === 'S' || ch === 'R') out.add(ch);
+  }
+  return ['F', 'S', 'R'].filter(x => out.has(x));
 }
 function isTEApproved(code) {
   if (code === 'TE1' || code === 'TE2' || code === 'TE') return true;
@@ -138,12 +204,14 @@ function compute() {
     if (!code) return;
     const c = course(code);
     const tc = termCode(yi, t);
-    const offered = c && c.offered ? c.offered : '';
-    const wrong = !!offered && offered !== TERM_LETTER[t];
+    const terms = courseTerms(c);
+    const wrong = terms.length > 0 && !terms.includes(TERM_LETTER[t]);
     entries.push({ code, canon: canon(code), course: c, status: wrong ? 'err' : statusOf(r.done), wrong,
       term: tc, order: (yi * 3 + ti) * 100 + ri, yi, t, ri, credits: c ? Number(c.credits) || 0 : 0 });
-    if (!c) warnings.push({ kind: 'warn', text: `${code} (${tc}) is not in the course list, so it has no name or credits.` });
-    if (wrong) warnings.push({ kind: 'warn', text: `${code} is scheduled in ${tc}, but it is offered ${offered === 'F' ? 'Fall' : 'Spring'} only.` });
+    // Warnings: error = must fix, warn = check with an advisor, info = a note. at = the plan row to jump to.
+    const at = { yi, t, ri };
+    if (!c) warnings.push({ kind: 'error', at, text: `${code} (${tc}) is not in the course list, so it has no name or credits.` });
+    if (wrong) warnings.push({ kind: 'error', at, text: `${code} is scheduled in ${tc}, but it is offered ${termsText(terms)} only.` });
   })));
   entries.sort((a, b) => a.order - b.order);
 
@@ -155,7 +223,7 @@ function compute() {
     const list = byCanon[k];
     if (list.length > 1 && !/^TE\d?$/.test(k)) {
       list.slice(0, -1).forEach(e => dupSkip.add(e));
-      warnings.push({ kind: 'warn', text: `${list[0].code} is entered ${list.length} times (${list.map(e => e.term).join(', ')}). Only the latest one, ${list[list.length - 1].term}, counts.` });
+      warnings.push({ kind: 'warn', at: list[0], text: `${list[0].code} is entered ${list.length} times (${list.map(e => e.term).join(', ')}). Only the latest one, ${list[list.length - 1].term}, counts.` });
     }
   }
   const used = new Set();
@@ -192,13 +260,13 @@ function compute() {
   const counted = {}, pool = [];
   for (const h of discHits) {
     if (!counted[h.disc]) counted[h.disc] = h;
-    else { pool.push({ entry: h.entry, why: `second ${h.disc} course` }); result[h.bi].asTE = true; }
+    else { pool.push({ entry: h.entry, why: `second ${h.disc} course`, disc: h.disc }); result[h.bi].asTE = true; }
   }
   let countedList = Object.values(counted).sort((a, b) => a.entry.order - b.entry.order);
   while (countedList.length > pickN()) {
     const last = countedList.pop();
     delete counted[last.disc];
-    pool.push({ entry: last.entry, why: `${ORD[pickN()] || (pickN() + 1) + 'th'} ${RU().groupItem || 'group'} (${last.disc})` });
+    pool.push({ entry: last.entry, why: `${ORD[pickN()] || (pickN() + 1) + 'th'} ${RU().groupItem || 'group'} (${last.disc})`, disc: last.disc });
     result[last.bi].asTE = true;
   }
 
@@ -209,24 +277,53 @@ function compute() {
     if (isTEApproved(e.code) || isTEApproved(e.canon)) pool.push({ entry: e, why: '' });
     else if (looksLikeTE(e.code)) {
       pool.push({ entry: e, why: '', unapproved: true });
-      warnings.push({ kind: 'warn', text: `${e.code} (${e.term}) is not on the approved ${electiveOne()} list. Check with your advisor.` });
+      warnings.push({ kind: 'warn', at: e, text: `${e.code} (${e.term}) is not on the approved ${electiveOne()} list. Check with your advisor.` });
     } else notOnChart.push(e);
   }
   pool.sort((a, b) => a.entry.order - b.entry.order);
   const teBoxes = boxes.map((b, bi) => ({ b, bi })).filter(x => x.b.te).sort((a, b) => a.b.te - b.b.te);
+
+  // 3b. Elective substitution (special rule, e.g. UAA BSCE footnote 3): one group short, but N electives
+  // (with enough credits) all in one group stand in for the missing group course.
+  const discNames = ((cat && cat.disciplines) || []).map(d => d.name);
+  const need = Math.min(pickN(), discNames.length);
+  const sub = SR().teSubstitution;
+  let substitution = null, fill = pool;
+  if (sub && need > 0 && Object.keys(counted).length === need - 1) {
+    const n = Number(sub.electives) || 3, minCredits = Number(sub.credits) || 0;
+    const discOfPick = p => p.disc || (p.entry.course && p.entry.course.disc) || '';
+    const byDisc = {};
+    for (const p of pool) { const d = discOfPick(p); if (d) (byDisc[d] = byDisc[d] || []).push(p); }
+    let best = null;
+    for (const d in byDisc) {
+      const list = byDisc[d].slice(0, n);
+      if (list.length < n || list.reduce((sum, p) => sum + p.entry.credits, 0) < minCredits) continue;
+      const done = list[n - 1].entry.order;
+      if (!best || done < best.done) best = { d, list, done };
+    }
+    if (best) {
+      // Those electives fill the elective boxes first; the last one replaces the missing group course.
+      const sp = best.list[n - 1];
+      substitution = { disc: best.d, entry: sp.entry, label: sub.label || 'Substitution', electives: best.list.map(p => p.entry) };
+      fill = [...best.list.slice(0, n - 1), ...pool.filter(p => !best.list.includes(p))];
+      warnings.push({ kind: 'info', text: `${substitution.label}: ${best.list.map(p => p.entry.code).join(', ')} are all ${best.d} ${String(RU().electiveLabel).toLowerCase()}, so ${sp.entry.code} (${sp.entry.term}) replaces the missing ${RU().groupItem} course. ${sub.note || ''}`.trim() });
+    } else if (pool.length >= n) {
+      warnings.push({ kind: 'info', text: `${sub.label || 'Substitution'}: ${n} ${String(RU().electiveLabel).toLowerCase()} all in the same ${RU().groupItem} can replace the missing ${RU().groupItem} course. These are not all in one ${RU().groupItem}: ${pool.map(p => `${p.entry.code} (${discOfPick(p) || 'no ' + RU().groupItem + ' set'})`).join(', ')}.` });
+    }
+  }
+
   const assigned = [];
-  pool.forEach((p, i) => {
+  fill.forEach((p, i) => {
     if (i < teBoxes.length) {
       result[teBoxes[i].bi] = { segs: [{ code: p.entry.code, entry: p.entry }], te: true, why: p.why };
       assigned.push(p);
     }
   });
-  const extra = pool.slice(teBoxes.length);
-  if (extra.length) warnings.push({ kind: 'warn', text: `More ${String(RU().electiveLabel).toLowerCase()} than ${RU().electiveShort} boxes. ${extra.map(p => `${p.entry.code} (${p.entry.term})`).join(', ')} ${extra.length > 1 ? 'do' : 'does'} not cover a box.` });
+  const extra = fill.slice(teBoxes.length);
+  if (extra.length) warnings.push({ kind: 'warn', at: extra[0].entry, text: `More ${String(RU().electiveLabel).toLowerCase()} than ${RU().electiveShort} boxes. ${extra.map(p => `${p.entry.code} (${p.entry.term})`).join(', ')} ${extra.length > 1 ? 'do' : 'does'} not cover a box.` });
   if (notOnChart.length) warnings.push({ kind: 'info', text: `Not on this flow chart: ${notOnChart.map(e => `${e.code} (${e.term})`).join(', ')}.` });
 
-  const discNames = ((cat && cat.disciplines) || []).map(d => d.name);
-  return { cat, entries, result, counted, discNames, teAssigned: assigned, teSlots: teBoxes.length, extra, warnings,
+  return { cat, entries, result, counted, discNames, need, substitution, teAssigned: assigned, teSlots: teBoxes.length, extra, warnings,
     credits: entries.filter(e => !dupSkip.has(e)).reduce((s, e) => s + e.credits, 0) };
 }
 
@@ -283,29 +380,23 @@ function dialog(opts) {
   });
 }
 
+// Generic help text. A degree folder can ship its own (directions.html), which the build embeds as DATA.directionsDefault.
 const DIRECTIONS = `
 <p>Fill in the light grey boxes. Everything else updates on its own.</p>
 <ol>
 <li><b>Name, ID, Advisor, Date.</b> These print on your plan and are saved in your plan file only.</li>
-<li><b>Catalog Year</b>, for example 2024–2025. The matching flow chart appears on the left. Charts for 2020–21 through 2026–27 are included.</li>
+<li><b>Catalog Year</b>, the year you entered the program. The matching flow chart appears on the left.</li>
 <li><b>First Fall year</b>, in the top Fall Semester heading. It fills in from the catalog year; change it if you started a different year. The other years follow.</li>
-<li><b>Class:</b> type the course number for each term, for example <code>ES A331</code> or <code>CE A432</code>. <code>CE 432</code> and <code>ce432</code> also work. The name and credits fill in.</li>
+<li><b>Class:</b> type the course number for each term. Spaces and the campus letter are optional, so <code>ABC 101</code> and <code>abc101</code> also work. The name and credits fill in.</li>
 <li><b>Completed:</b> <b>X</b> = completed (green on the chart), <b>IP</b> = in progress (yellow), blank = planned (red).</li>
 </ol>
 <h3>On the flow chart</h3>
 <ul>
-<li>Each course you schedule covers its box and shows the term, for example <b>F24</b>.</li>
-<li><b>Black</b> means the course is in a term it isn't offered, such as a Spring-only class in the Fall.</li>
-<li>Untick <b>Colored boxes</b> to read the course numbers while you fill in, then tick it to check that every box is covered.</li>
-<li><b>Zoom the chart:</b> hold Ctrl (⌘ on a Mac) and scroll over it, or use the <b>−</b> / <b>+</b> buttons. Drag to move around. <b>Fit height</b> shows the whole chart again, and <b>Full screen</b> opens it large.</li>
+<li>Each course you schedule covers its box and shows the term, for example <b>F24</b> (Fall), <b>S25</b> (Spring) or <b>R25</b> (Summer).</li>
+<li><b>Black</b> means the course is in a term it isn't offered, such as a Spring-only class in the Fall, or a class that doesn't run in the summer.</li>
+<li>The <b>layers</b> button at the top left of the chart turns the colored boxes off, so you can read the course numbers while you fill in. Turn them back on to check that every box is covered. The <b>ⓘ</b> button next to it shows the color key.</li>
+<li><b>Zoom the chart:</b> hold Ctrl (⌘ on a Mac) and scroll over it, or use the zoom buttons above it. Drag to move around. The arrow buttons fit the chart to the pane's height or width, and the last button opens it full screen.</li>
 <li>The chart and your plan scroll separately. Drag the handle between them to make the chart wider.</li>
-</ul>
-<h3>Electives and codes</h3>
-<ul>
-<li><b>FA, HU1, HU2, SS1, SS2</b> fill the Fine Arts, Humanities and Social Science boxes; <b>BS</b> is Basic Science; <b>AKNS</b> is Alaska Native Studies.</li>
-<li><b>Technical electives:</b> type the real course number (for example <code>CE A454</code>). <b>TE1</b> and <b>TE2</b> still work as placeholders. Electives fill the TE boxes in term order, and each box shows its course.</li>
-<li><b>Disciplines:</b> one course in four of the five (Environmental, Transportation, Geotechnical, Structural, Water Resources). If you take all five, the latest one counts as a technical elective. If you take both CE 432 and CE 433, the later one does. Those boxes show a <b>TE</b> tag.</li>
-<li>Enter separately-enrolled labs (Chemistry, Physics) on their own row. Labs that come with the lecture (CE 334, GEO 155, older ES 341) don't need a row.</li>
 </ul>
 <h3>Rows, years and summer</h3>
 <ul>
@@ -321,8 +412,9 @@ const DIRECTIONS = `
 <li><b>Print</b> gives two pages: the flow chart on one page, then your semester plan and requirement summary.</li>
 <li>Nothing is sent over the internet.</li>
 </ul>`;
+const defaultDirections = () => DATA.directionsDefault || DIRECTIONS;
 function showDirections() {
-  return dialog({ title: 'Directions', wide: true, body: DATA.directions || DIRECTIONS, buttons: [{ label: 'Close', value: true, primary: true }] });
+  return dialog({ title: 'Directions', wide: true, body: DATA.directions || defaultDirections(), buttons: [{ label: 'Close', value: true, primary: true }] });
 }
 
 /* ---------- Unsaved changes ---------- */
@@ -382,15 +474,31 @@ const gridWrap = el('div', { class: 'plan-grid' });
 const rightCol = el('div', { class: 'plan-right' });
 const divider = el('div', { class: 'divider', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the chart pane', tabindex: '0', title: 'Drag to resize. Double-click to reset.' });
 const rightPane = el('div', { class: 'grid-pane' }, rightCol);
+// The form header and summary fit the visible pane (only the semester tables are wider), and stay pinned at
+// the left while the tables scroll sideways. --pane-w is the pane's visible content width.
+function sizePane() {
+  const cs = getComputedStyle(rightPane);
+  const w = rightPane.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  rightPane.style.setProperty('--pane-w', w + 'px');
+  // A Fall + Spring year fills the pane, but is never narrower than yearMin(2); a summer year is 1.5 times that.
+  rightPane.style.setProperty('--year-w', Math.max(w, yearMin(2)) + 'px');
+}
+if (window.ResizeObserver) new ResizeObserver(sizePane).observe(rightPane);
 layout.append(chartWrap, divider, rightPane);
 planPage.append(layout);
 planSheet.append(planPage);
 
 const CHART_W = 640;
-const COLS = [['c-code', 96], ['c-name', 190], ['c-cr', 52], ['c-done', 76], ['c-yr', 50]];
-const TERM_W = COLS.reduce((s, c) => s + c[1], 0), GAP_W = 10;
+const PLAN_ROOM = 770;
+// The chart pane never gets narrower than its header row needs, so the header stays on one line.
+const CHART_MIN = 330;
+// Column widths in px; the name column (null) takes whatever is left, so the grid fills the pane without scrolling sideways.
+const COLS = [['c-code', 114], ['c-name', null], ['c-cr', 58], ['c-done', 80], ['c-yr', 48]];
+const GAP_W = 10, END_W = 18;
+// Each term is at least this wide (the name column gets about 220 px); a narrower pane scrolls sideways.
+const TERM_MIN = 520;
+const yearMin = n => n * TERM_MIN + (n - 1) * GAP_W;
 function termsOf(y) { return y.hasSummer ? TERMS : ['fall', 'spring']; }
-const termWidth = n => n * TERM_W + (n - 1) * GAP_W;
 
 function hfield(label, key, opts) {
   let input;
@@ -477,14 +585,15 @@ async function removeSummer(y, yi) {
 
 function renderGrid() {
   gridWrap.innerHTML = '';
-  gridWrap.style.width = Math.max(...plan.years.map(y => termWidth(termsOf(y).length))) + 'px';
-  // Header and summary keep the Fall + Spring width; summer columns extend past them.
-  rightCol.style.width = (2 * TERM_W + GAP_W) + 'px';
+  // Fall + Spring fill the pane. A year with a summer term is 1.5 times as wide, so its summer columns extend past the edge.
   plan.years.forEach((y, yi) => {
     const terms = termsOf(y);
-    const tbl = el('table', { class: 'year', style: { width: termWidth(terms.length) + 'px' } });
+    // A summer year is wider than the pane; an empty end column leaves room so its last column isn't under the scrollbar.
+    const summer = terms.length === 3, end = tag => summer ? el(tag, { class: 'gap end' }) : null;
+    const tbl = el('table', { class: 'year' + (summer ? ' with-summer' : ''), style: { width: summer ? `calc(var(--year-w, ${yearMin(2)}px) * 1.5 + ${GAP_W / 2 + END_W}px)` : `var(--year-w, ${yearMin(2)}px)` } });
     const cg = el('colgroup');
-    terms.forEach((t, ti) => { if (ti) cg.append(el('col', { style: { width: GAP_W + 'px' } })); COLS.forEach(([, w]) => cg.append(el('col', { style: { width: w + 'px' } }))); });
+    terms.forEach((t, ti) => { if (ti) cg.append(el('col', { style: { width: GAP_W + 'px' } })); COLS.forEach(([, w]) => cg.append(el('col', w ? { style: { width: w + 'px' } } : null))); });
+    if (summer) cg.append(el('col', { style: { width: END_W + 'px' } }));
     tbl.append(cg);
     const hr = el('tr', { class: 'term-h' }), ch = el('tr', { class: 'col-h' });
     terms.forEach((t, ti) => {
@@ -493,8 +602,9 @@ function renderGrid() {
       if (yi === 0 && t === 'fall') th.append(el('input', { id: 'f-startYear', class: 'yr-in', type: 'number', value: plan.startYear, 'aria-label': 'First Fall year', title: 'First Fall year: the other years follow', oninput: e => onHeader('startYear', e.target.value) }));
       else th.append(el('span', { class: 'yr-lbl', id: `th-${yi}-${t}` }, ''));
       hr.append(th);
-      ch.append(el('th', null, 'Class'), el('th', null, ''), el('th', null, 'Credits'), el('th', null, 'Completed'), el('th', null, 'Year'));
+      ch.append(el('th', null, 'Class'), el('th', null, 'Name'), el('th', null, 'Credits'), el('th', null, 'Completed'), el('th', null, 'Year'));
     });
+    if (summer) { hr.append(end('th')); ch.append(end('th')); }
     tbl.append(hr, ch);
     const nRows = Math.max(1, ...TERMS.map(t => y[t].length));
     TERMS.forEach(t => { while (y[t].length < nRows) y[t].push(blankRow()); });
@@ -503,7 +613,7 @@ function renderGrid() {
       terms.forEach((t, ti) => {
         if (ti) tr.append(el('td', { class: 'gap' }));
         const r = y[t][ri];
-        const code = el('input', { value: r.code, list: 'dl-courses', 'aria-label': `${TERM_NAME[t]} year ${yi + 1} row ${ri + 1} course`, spellcheck: 'false', autocomplete: 'off',
+        const code = el('input', { id: `cd-${yi}-${t}-${ri}`, value: r.code, list: 'dl-courses', 'aria-label': `${TERM_NAME[t]} year ${yi + 1} row ${ri + 1} course`, spellcheck: 'false', autocomplete: 'off',
           oninput: () => { r.code = code.value; changed(); }, onblur: () => { const n = normCode(code.value); if (n && n !== code.value) { code.value = n; r.code = n; update(); } } });
         const done = el('input', { value: r.done, list: 'dl-done', maxlength: 2, autocomplete: 'off', 'aria-label': `${TERM_NAME[t]} year ${yi + 1} row ${ri + 1} completed`,
           oninput: () => { r.done = done.value.toUpperCase(); changed(); } });
@@ -513,13 +623,15 @@ function renderGrid() {
           el('td', { class: 'c-cr', id: `cr-${yi}-${t}-${ri}` }), el('td', { class: 'c-done', id: `dn-${yi}-${t}-${ri}` }, done),
           el('td', { class: 'c-yr', id: `yr-${yi}-${t}-${ri}` }));
       });
+      if (summer) tr.append(end('td'));
       tbl.append(tr);
     }
     const tot = el('tr', { class: 'tot' });
     terms.forEach((t, ti) => {
       if (ti) tot.append(el('td', { class: 'gap' }));
-      tot.append(el('td', { class: 'lbl', colspan: 2 }, 'TOT. CR.:'), el('td', { class: 'c-cr', id: `tot-${yi}-${t}` }), el('td', { colspan: 2 }));
+      tot.append(el('td', { class: 'lbl', colspan: 2 }, 'Total credits'), el('td', { class: 'c-cr', id: `tot-${yi}-${t}` }), el('td', { colspan: 2 }));
     });
+    if (summer) tot.append(end('td'));
     tbl.append(tot);
     gridWrap.append(tbl);
     gridWrap.append(el('div', { class: 'year-tools' },
@@ -563,23 +675,33 @@ const legendHTML = () => el('div', { class: 'legend' },
   el('span', null, el('i', { class: 'lg err' }, 'S23'), 'Wrong semester'),
   el('span', null, el('i', { class: 'lg te' }, RU().electiveShort), 'Counts as ' + electiveOne()));
 const summary = el('div', { class: 'summary' });
-const chartTitle = el('span', { class: 'chart-title' }, '');
 const zoomPct = el('span', { class: 'zoom-pct' }, '100%');
-const TIP_KEY = 'bsce-degree-plan-chart-tip-hidden';
-const tip = el('div', { class: 'chart-tip' },
-  el('div', null, el('b', null, 'Tip: '), 'hold ', el('b', null, 'Ctrl'), ' (', el('b', null, '⌘'), ' on a Mac) and scroll over the chart to zoom it. Drag to move around, double-click to zoom in. Drag the handle on the right edge to make the chart wider.'),
-  el('button', { class: 'small', 'aria-label': 'Hide tip', onclick: () => { tip.hidden = true; try { localStorage.setItem(TIP_KEY, '1'); } catch (e) { /* ignore */ } fitHeight(); } }, '×'));
-try { if (localStorage.getItem(TIP_KEY)) tip.hidden = true; } catch (e) { /* ignore */ }
+// The color key and the zoom tips live behind an info button, so the chart gets the space.
+const infoPop = el('div', { class: 'info-pop', role: 'dialog', 'aria-label': 'Color key and tips', hidden: true },
+  el('h4', null, 'Color key'), legendHTML(),
+  el('h4', null, 'Moving around'),
+  el('ul', null,
+    el('li', null, 'Hold ', el('b', null, 'Ctrl'), ' (', el('b', null, '⌘'), ' on a Mac) and scroll over the chart to zoom.'),
+    el('li', null, 'Drag to move around; double-click to zoom in.'),
+    el('li', null, 'Drag the handle on the right edge to make the chart wider.')));
+const infoBtn = el('button', { class: 'icon-btn info-btn', title: 'Color key and tips', 'aria-label': 'Color key and tips', 'aria-expanded': 'false',
+  onclick: e => { e.stopPropagation(); setInfo(infoPop.hidden); } }, icon('info'));
+const chartBtn = (ic, title, fn) => el('button', { class: 'icon-btn', title, 'aria-label': title, onclick: fn }, icon(ic));
+function setInfo(open) { infoPop.hidden = !open; infoBtn.setAttribute('aria-expanded', String(open)); infoBtn.classList.toggle('on', open); }
+document.addEventListener('click', e => { if (!infoPop.hidden && !infoPop.contains(e.target)) setInfo(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoPop.hidden) setInfo(false); });
 chartWrap.append(
-  el('div', { class: 'pane-head' }, chartTitle,
-    el('label', { class: 'cov-toggle', title: 'Turn off to read the course numbers under the colored boxes' }, chkCovers, 'Colored boxes'),
+  // One compact row of icon buttons: colored boxes on/off and the key, then zoom, then fit and full screen.
+  el('div', { class: 'pane-head' },
+    el('label', { class: 'icon-toggle', title: 'Colored boxes: turn off to read the course numbers under them' }, chkCovers, icon('layers')),
+    infoBtn,
     el('span', { class: 'sep' }),
-    el('button', { class: 'small', 'aria-label': 'Zoom out', onclick: () => setZoom(zoom / 1.2) }, '−'), zoomPct,
-    el('button', { class: 'small', 'aria-label': 'Zoom in', onclick: () => setZoom(zoom * 1.2) }, '+'),
-    el('button', { class: 'small', onclick: () => fitHeight() }, 'Fit height'),
-    el('button', { class: 'small', onclick: () => fitWidth() }, 'Fit width'),
-    el('button', { class: 'small', onclick: () => showFullChart(plan.catalog, false) }, 'Full screen')),
-  tip, viewport, legendHTML());
+    chartBtn('zoomOut', 'Zoom out', () => setZoom(zoom / 1.2)), zoomPct, chartBtn('zoomIn', 'Zoom in', () => setZoom(zoom * 1.2)),
+    el('span', { class: 'sep' }),
+    chartBtn('fitHeight', 'Fit height: show the whole chart', () => fitHeight()),
+    chartBtn('fitWidth', 'Fit width', () => fitWidth()),
+    chartBtn('fullscreen', 'Full screen', () => showFullChart(plan.catalog, false))),
+  infoPop, viewport);
 rightCol.append(formHead, summary, gridWrap);
 
 /* Chart zoom and pan, inside its own pane. zoom = screen pixels per chart pixel. */
@@ -604,7 +726,8 @@ function fitHeight() {
     const z = (viewport.clientHeight - 2 * PAD - 1) / cat.height;
     if (!paneResized) {
       const want = Math.ceil(cat.width * z) + 2 * PAD + (chartWrap.offsetWidth - viewport.clientWidth);
-      chartWrap.style.width = Math.max(320, Math.min(want, layout.clientWidth - 360)) + 'px';
+      // Leave the plan pane enough room for its minimum width (.plan-right min-width + padding, divider and layout padding).
+      chartWrap.style.width = Math.max(CHART_MIN, Math.min(want, layout.clientWidth - PLAN_ROOM)) + 'px';
     }
     setZoom(z, 0, 0);
   }
@@ -642,7 +765,7 @@ divider.addEventListener('pointerdown', e => { splitDrag = { x: e.clientX, w: ch
 divider.addEventListener('pointermove', e => {
   if (!splitDrag) return;
   paneResized = true;
-  chartWrap.style.width = Math.max(320, Math.min(layout.clientWidth - 360, splitDrag.w + e.clientX - splitDrag.x)) + 'px';
+  chartWrap.style.width = Math.max(CHART_MIN, Math.min(layout.clientWidth - 360, splitDrag.w + e.clientX - splitDrag.x)) + 'px';
 });
 const endSplit = () => { if (splitDrag) { splitDrag = null; divider.classList.remove('dragging'); } };
 divider.addEventListener('pointerup', endSplit); divider.addEventListener('pointercancel', endSplit);
@@ -650,13 +773,12 @@ divider.addEventListener('dblclick', () => { paneResized = false; fitHeight(); }
 divider.addEventListener('keydown', e => {
   const d = e.key === 'ArrowLeft' ? -40 : e.key === 'ArrowRight' ? 40 : 0; if (!d) return;
   e.preventDefault(); paneResized = true;
-  chartWrap.style.width = Math.max(320, Math.min(layout.clientWidth - 360, chartWrap.offsetWidth + d)) + 'px';
+  chartWrap.style.width = Math.max(CHART_MIN, Math.min(layout.clientWidth - 360, chartWrap.offsetWidth + d)) + 'px';
 });
 
 function renderChart() {
   const cat = DATA.catalogs[plan.catalog];
   if (!cat) { chartImg.removeAttribute('src'); return; }
-  chartTitle.textContent = `Flow chart · ${cat.label}`;
   if (chartImg.getAttribute('src') !== cat.image) { chartImg.src = cat.image; }
   requestAnimationFrame(fitHeight);
 }
@@ -699,12 +821,38 @@ function renderSummary(res, target) {
     const p = res.teAssigned[i];
     teChips.push(el('span', { class: 'chip' + (p ? ' te' : '') }, `${RU().electiveShort}${i + 1}: ` + (p ? `${p.entry.code} (${p.entry.term})${p.why ? ', ' + p.why : ''}` : 'open')));
   }
-  const need = Math.min(pickN(), res.discNames.length);
-  target.append(el('h3', null, 'Requirement summary'),
-    res.discNames.length ? el('div', { class: 'sum-row' }, el('b', null, `${RU().groupLabel} (${need} of ${res.discNames.length})`), el('span', { class: 'cnt ' + (nDisc >= need ? 'ok' : 'bad') }, `${nDisc} of ${need}`), el('span', null, discChips)) : null,
+  const need = res.need;
+  // A substitution (footnote 3) fills the one missing group with an elective.
+  const sub = res.substitution, nMet = nDisc + (sub ? 1 : 0);
+  if (sub) discChips.push(el('span', { class: 'chip sub' }, `${sub.label}: ${sub.entry.code} (${sub.disc}) replaces a ${RU().groupItem} course`));
+  // Problems (errors and warnings) go in a callout above the summary; notes stay below it.
+  const problems = res.warnings.filter(w => w.kind !== 'info').sort((a, b) => (a.kind === 'error' ? 0 : 1) - (b.kind === 'error' ? 0 : 1));
+  const notes = res.warnings.filter(w => w.kind === 'info');
+  if (problems.length) {
+    const nErr = problems.filter(w => w.kind === 'error').length;
+    target.append(el('div', { class: 'alerts' + (nErr ? ' has-error' : ''), role: 'alert' },
+      el('div', { class: 'alerts-head' }, el('span', { class: 'alerts-icon', 'aria-hidden': 'true' }, '!'),
+        `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'} to check`),
+      el('ul', null, problems.map(w => el('li', { class: w.kind + (w.at ? ' jump' : ''), title: w.at ? 'Click to show this course in the plan' : null,
+        onclick: w.at ? () => jumpToRow(w.at) : null }, w.text)))));
+  }
+  // el() skips null children; native append() would print them as "null".
+  target.append(el('div', null, el('h3', null, 'Requirement summary'),
+    res.discNames.length ? el('div', { class: 'sum-row' }, el('b', null, `${RU().groupLabel} (${need} of ${res.discNames.length})`), el('span', { class: 'cnt ' + (nMet >= need ? 'ok' : 'bad') }, `${nMet} of ${need}`), el('span', null, discChips)) : null,
     res.teSlots ? el('div', { class: 'sum-row' }, el('b', null, RU().electiveLabel), el('span', { class: 'cnt ' + (res.teAssigned.length >= res.teSlots ? 'ok' : 'bad') }, `${res.teAssigned.length} of ${res.teSlots}`), el('span', null, teChips)) : null,
-    el('div', { class: 'sum-row' }, el('b', null, 'Total credits planned'), el('span', { class: 'cnt' }, String(res.credits))));
-  if (res.warnings.length) target.append(el('ul', { class: 'warnings' }, res.warnings.map(w => el('li', { class: w.kind }, w.text))));
+    el('div', { class: 'sum-row' }, el('b', null, 'Total credits planned'), el('span', { class: 'cnt' }, String(res.credits)))));
+  if (notes.length) target.append(el('ul', { class: 'warnings' }, notes.map(w => el('li', { class: w.kind }, w.text))));
+}
+// Scroll the plan to a row and flash its course box.
+function jumpToRow(at) {
+  const inp = document.getElementById(`cd-${at.yi}-${at.t}-${at.ri}`); if (!inp) return;
+  // Scroll only up/down in the plan's scroll area, so the grid doesn't shift sideways.
+  let sc = inp.parentElement;
+  while (sc && !(sc.scrollHeight > sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+  if (sc) { const top = inp.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight / 2; sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
+  else inp.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+  const td = inp.closest('td'); td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash');
+  setTimeout(() => inp.focus({ preventScroll: true }), 300);
 }
 
 /* ---------- Update cycle ---------- */
@@ -865,11 +1013,11 @@ window.addEventListener('beforeprint', buildPrintView);
 /* ---------- Saving ---------- */
 // Saving makes a new copy of this tool with the plan built in. Each save is a new file, so earlier versions are kept.
 function planPayload() {
-  return { kind: 'bsce-degree-plan', schema: 1, savedWith: DATA.toolVersion, savedAt: new Date().toISOString(), plan };
+  return { kind: PLAN_KIND, program: PG().short, schema: 1, savedWith: DATA.toolVersion, savedAt: new Date().toISOString(), plan };
 }
 function saveAuto() {
   if (EDITOR || EMBED) return;
-  store(false, JSON.stringify({ kind: 'bsce-degree-plan', schema: 1, plan, dirty: planDirty }));
+  store(false, JSON.stringify({ kind: PLAN_KIND, program: PG().short, schema: 1, plan, dirty: planDirty }));
 }
 function defaultFileName() {
   const who = (plan.name || 'Student').trim().split(/\s+/).pop().replace(/[^A-Za-z0-9_-]/g, '') || 'Student';
@@ -903,7 +1051,7 @@ function readPlanText(text) {
 }
 function loadPlanObject(obj, quiet, dirty) {
   const p = obj && obj.plan;
-  if (!p || obj.kind !== 'bsce-degree-plan' || !Array.isArray(p.years)) throw new Error('This is not a degree plan file.');
+  if (!p || (obj.kind !== PLAN_KIND && obj.kind !== OLD_PLAN_KIND) || !Array.isArray(p.years)) throw new Error('This is not a degree plan file.');
   const base = emptyPlan(p.catalog);
   plan = Object.assign(base, p);
   plan.years = p.years.map(y => { const o = {}; TERMS.forEach(t => { o[t] = (y[t] || []).map(r => ({ code: r.code || '', done: r.done || '' })); }); const n = Math.max(1, ...TERMS.map(t => o[t].length)); TERMS.forEach(t => { while (o[t].length < n) o[t].push(blankRow()); }); return o; });
@@ -922,7 +1070,10 @@ function openPlanFile() {
     try {
       const obj = readPlanText(rd.result);
       loadPlanObject(obj); setPlanDirty(true);
-      banner(`Opened ${f.name}` + (obj.savedWith && obj.savedWith !== DATA.toolVersion ? ` (saved with version ${obj.savedWith}; it now uses version ${DATA.toolVersion}).` : '.') + ' Save to keep it in this version.');
+      // Plans from before 7.2 have no program field; they were all BSCE.
+      const from = obj.program || (obj.kind === OLD_PLAN_KIND ? 'BSCE' : '');
+      if (from && from !== PG().short) banner(`Opened ${f.name}, a ${from} plan, in this ${PG().short} file. Courses that aren't in this degree's list show as "Not in course list".`, true);
+      else banner(`Opened ${f.name}` + (obj.savedWith && obj.savedWith !== DATA.toolVersion ? ` (saved with version ${obj.savedWith}; it now uses version ${DATA.toolVersion}).` : '.') + ' Save to keep it in this version.');
     }
     catch (e) { dialog({ icon: 'warn', title: "Couldn't open that file", body: esc(e.message), buttons: [{ label: 'OK', value: true, primary: true }] }); }
     fileInput.value = '';
@@ -1015,19 +1166,23 @@ function sanitizeHTML(html) {
   return t.innerHTML;
 }
 
-const MANUAL = `
+// The editor manual. Rule wording comes from the degree's settings, so it reads right for any program.
+const manualHTML = () => {
+const ru = RU(), sn = esc(shortName()), te = esc(ru.electiveShort), teOne = esc(electiveOne()), grp = esc(ru.groupItem), grps = esc(ru.groupLabel);
+const sub = SR().teSubstitution;
+return `
 <h1>Editor manual</h1>
 <p class="lead">This editor keeps the degree plan tool up to date: catalog years, flow chart boxes, the course list, the elective rules, and the Directions students see. Nothing is uploaded anywhere. Your changes are saved by downloading new files.</p>
 <nav class="toc"><b>Contents</b>
 <a href="#m-files">1. The files</a><a href="#m-tabs">2. The editor tabs</a><a href="#m-year">3. Add a new catalog year</a>
-<a href="#m-boxes">4. Place and edit boxes</a><a href="#m-rules">5. What a box accepts</a><a href="#m-disc">6. Disciplines and technical electives</a>
+<a href="#m-boxes">4. Place and edit boxes</a><a href="#m-rules">5. What a box accepts</a><a href="#m-disc">6. ${grps} and ${esc(ru.electiveLabel.toLowerCase())}</a>
 <a href="#m-courses">7. Courses, offerings and old numbers</a><a href="#m-dirs">8. Edit the Directions</a><a href="#m-publish">9. Save and send out</a>
 <a href="#m-logic">10. How the colors are decided</a><a href="#m-trouble">11. Troubleshooting</a></nav>
 
 <h2 id="m-files">1. The files</h2>
 <table class="mt"><tr><th>File</th><th>Who uses it</th><th>What it has</th></tr>
-<tr><td><b>BSCE_DegreePlan_EDITOR_v…html</b> (editor)</td><td>You</td><td>The plan, plus the Flowcharts, Courses, Directions and Manual tabs.</td></tr>
-<tr><td><b>BSCE_DegreePlan_TEMPLATE_v…html</b> (template)</td><td>Students and advisors</td><td>A blank plan. No editing tabs, so nobody can change the course data by accident.</td></tr>
+<tr><td><b>${sn}_DegreePlan_EDITOR_v…html</b> (editor)</td><td>You</td><td>The plan, plus the Flowcharts, Courses, Directions and Manual tabs.</td></tr>
+<tr><td><b>${sn}_DegreePlan_TEMPLATE_v…html</b> (template)</td><td>Students and advisors</td><td>A blank plan. No editing tabs, so nobody can change the course data by accident.</td></tr>
 <tr><td><b>Smith_2425_DegreePlan_…html</b> (saved plan)</td><td>A student and their advisor</td><td>A copy of the template with one student's plan inside. Double-click to open it.</td></tr></table>
 <p>The flow: you download the <b>template</b> from the editor and send it out. A student fills it in and clicks <b>Save plan</b>, which makes their own plan file. They email that to their advisor, who opens it, makes changes, and saves again. Every save is a new file with the date and time in its name, so earlier versions are kept.</p>
 <p>A web page can't save over itself, so your edits live in the open browser tab until you download them. After an editing session, download <b>both</b> the editor file (to keep) and the template (to send out). The top bar shows <b>Unsaved changes</b> until you download the editor file, and the browser warns you if you try to close the tab before that.</p>
@@ -1035,7 +1190,7 @@ const MANUAL = `
 <h2 id="m-tabs">2. The editor tabs</h2>
 <ul>
 <li><b>Flowcharts</b>: catalog years, disciplines, and the colored boxes for each chart. Work top to bottom.</li>
-<li><b>Courses</b>: the course list (names, credits, Fall/Spring), the technical elective list, and old/new course numbers.</li>
+<li><b>Courses</b>: the course list (names, credits, the terms each runs in), the ${teOne} list, and old/new course numbers.</li>
 <li><b>Directions</b>: the help text students see when they click Directions.</li>
 <li><b>Manual</b>: this page.</li>
 <li><b>Plan (student view)</b>: exactly what students see. Use it to test your changes with a sample plan before you send the file out.</li>
@@ -1075,24 +1230,27 @@ const MANUAL = `
 <tr><td><code>HU1 | HU2</code></td><td><b>|</b> = any one of these</td><td>Colors with whichever one is scheduled</td></tr>
 <tr><td><code>PHYS A212 + PHYS A212L | PHYS A214 + PHYS A214L</code></td><td>Either pair</td><td>Two strips for whichever pair matches best</td></tr>
 <tr><td><code>FA | ART A160</code></td><td>A code or a real course</td><td>Either one colors the Fine Arts box</td></tr></table>
-<p>Codes you can use: <b>FA, HU1, HU2, SS1, SS2, BS, AKNS, TE1, TE2</b>. Course numbers are written like <code>CE A432</code>; the tool also accepts <code>CE 432</code>.</p>
+<p>Placeholder codes such as <b>${te}1</b> and <b>${te}2</b> (and any others in the course list, like gen-ed codes) work too. Course numbers are written like <code>CE A432</code>; the tool also accepts <code>CE 432</code>.</p>
 <p>A <b>Technical elective slot</b> is a different kind of box: it doesn't name a course. Slots fill in order (slot 1 first) with the student's technical electives, in the order they are scheduled.</p>
 
-<h2 id="m-disc">6. Disciplines and technical electives</h2>
-<p>In step 2 of Flowcharts, each discipline has a name and the course numbers in it (Structural has two: <code>CE A432, CE A433</code>). The rules students see:</p>
+<h2 id="m-disc">6. ${grps} and ${esc(ru.electiveLabel.toLowerCase())}</h2>
+<p>In step 2 of Flowcharts, each ${grp} has a name and the course numbers in it (a ${grp} can have more than one course). The rules students see:</p>
 <ul>
-<li>One course in each of <b>4 of the 5</b> disciplines.</li>
-<li>If a student takes all five, the <b>latest-scheduled</b> discipline counts as a technical elective instead.</li>
-<li>If a student takes two courses in one discipline (CE 432 and CE 433), the <b>later</b> one counts as a technical elective.</li>
-<li>Boxes that count as technical electives get a small <b>TE</b> tag.</li>
+<li>One course in each of <b>${pickN()}</b> ${grps.toLowerCase()}.</li>
+<li>If a student covers more ${grps.toLowerCase()} than that, the <b>latest-scheduled</b> one counts as ${teOne} instead.</li>
+<li>If a student takes two courses in one ${grp}, the <b>later</b> one counts as ${teOne}.</li>
+<li>Boxes that count as ${teOne} get a small <b>${te}</b> tag.</li>
 </ul>
-<p>The technical elective slots are then filled, in term order, from: courses ticked <b>TE approved</b> on the Courses tab, the TE1/TE2 codes, and the overflow above. A 300-level or higher CE, ES, ESM, AE or ENGR course that isn't on the list still fills a slot, with a "check with your advisor" warning. More electives than slots are listed as extra in the summary.</p>
+<p>The ${teOne} slots are then filled, in term order, from: courses ticked <b>On elective list</b> on the Courses tab, the ${te}1/${te}2 codes, and the overflow above. A ${esc(ru.electiveMinLevel)}00-level or higher course from ${esc((ru.electiveDepts || []).join(', ') || 'the listed departments')} that isn't on the list still fills a slot, with a "check with your advisor" warning. More electives than slots are listed as extra in the summary.</p>
+${sub ? `<h3>${esc(sub.label || 'Elective substitution')}</h3>
+<p>This degree lets <b>${esc(sub.electives || 3)}</b> ${esc(ru.electiveLabel.toLowerCase())} (${esc(sub.credits || 9)} credits or more), all in the same ${grp}, replace one ${grp} course. A student who has one ${grp} short of ${pickN()} and three electives in one ${grp} sees the requirement as met, with this note: <i>${esc(sub.note || '')}</i></p>
+<p>For this to work, each elective needs its ${grp} set in the <b>Elective ${grp}</b> column on the Courses tab. A second course in a ${grp} (one that overflows into the electives) belongs to that ${grp} automatically.</p>` : ''}
 
 <h2 id="m-courses">7. Courses, offerings and old numbers</h2>
 <ul>
 <li><b>Add course</b>: type the number and click Add course, then fill in the name and credits.</li>
-<li><b>Offered</b>: set Fall only or Spring only to turn a box <b>black</b> when a student puts it in the wrong term. Leave Fall &amp; Spring when it doesn't matter.</li>
-<li><b>TE approved</b>: tick to put a course on the technical elective list.</li>
+<li><b>Fall, Spring, Summer</b>: tick every term the course runs in. If a student schedules it in a term that isn't ticked, its box turns <b>black</b> and they see a warning. Summer is off unless you tick it, so tick Summer for each course that runs in the summer. A course with no terms ticked is never flagged.</li>
+<li><b>On elective list</b>: tick to put a course on the ${teOne} list.</li>
 <li><b>Equivalent course numbers</b>: one group per line, like <code>CE A410 = CE A422</code>. The first number is the one used on the chart; the others count for the same box. Use this when a course is renumbered.</li>
 <li>The course list is shared by every catalog year.</li>
 </ul>
@@ -1115,7 +1273,7 @@ const MANUAL = `
 <li>Each course a student enters gets a term code (F24, S25, R25 for summer) from the First Fall year.</li>
 <li>Each box takes the matching courses. If the same course is entered twice, only the latest one counts, and the student sees a warning.</li>
 <li>Color: <b>green</b> X (completed), <b>yellow</b> IP (in progress), <b>red</b> planned, <b>black</b> scheduled in a term it isn't offered.</li>
-<li>Then the discipline and technical elective rules from section 6 run.</li>
+<li>Then the ${grp} and ${teOne} rules from section 6 run.</li>
 <li>Courses that don't belong to any box are listed under the requirement summary as "Not on this flow chart".</li>
 </ol>
 
@@ -1123,10 +1281,11 @@ const MANUAL = `
 <table class="mt"><tr><th>Problem</th><th>Fix</th></tr>
 <tr><td>A course doesn't color its box</td><td>Check the box accepts that exact number (section 5), or add the old number as an equivalent (section 7).</td></tr>
 <tr><td>"Not in course list"</td><td>Add the course on the Courses tab.</td></tr>
-<tr><td>A box is black for no reason</td><td>Check the course's Offered setting on the Courses tab.</td></tr>
+<tr><td>A box is black for no reason</td><td>Check which terms are ticked for that course on the Courses tab. A course in a summer term needs Summer ticked.</td></tr>
 <tr><td>The colored cover is offset</td><td>Select the box in step 3 and drag or nudge it.</td></tr>
 <tr><td>My changes are gone</td><td>They were not downloaded. Always download the editor file before closing.</td></tr>
 <tr><td>Students can't open the file from email</td><td>Zip it, or share it from a drive or website.</td></tr></table>`;
+};
 
 function refreshStep2() {
   const s2 = sheets.flowcharts && sheets.flowcharts._step2; if (!s2) return;
@@ -1135,9 +1294,9 @@ function refreshStep2() {
   p.textContent = `Students take one course in ${pickN()} of these groups. An extra ${RU().groupItem}, or a second course in the same ${RU().groupItem}, counts as ${electiveOne()}.` + (PROGRAM_TAB ? ' Remove all rows if your program has no such rule.' : '');
 }
 async function importCourses(after) {
-  const ta = el('textarea', { class: 'dlg-input', rows: 10, placeholder: 'CE A101, Intro to Civil Engineering, 3, F\nCE A454, Timber Design, 3, , yes' });
+  const ta = el('textarea', { class: 'dlg-input', rows: 10, placeholder: 'CE A101, Intro to Civil Engineering, 3, F\nES A209, Statics, 3, FSR\nCE A454, Timber Design, 3, , yes' });
   const ok = await dialog({ title: 'Import courses', wide: true, focus: ta,
-    body: [el('p', null, 'Paste one course per line: number, name, credits, offered (F, S or blank), on elective list (yes or blank). Commas or tabs both work, so you can paste straight from a spreadsheet. Existing courses with the same number are updated.'), ta],
+    body: [el('p', null, 'Paste one course per line: number, name, credits, terms offered (F, S and R for summer, e.g. FS or "Spring Summer"; blank = Fall and Spring), on elective list (yes or blank). Commas or tabs both work, so you can paste straight from a spreadsheet. Existing courses with the same number are updated.'), ta],
     buttons: [{ label: 'Cancel', value: false }, { label: 'Import', value: true, primary: true }] });
   if (!ok) return;
   let n = 0;
@@ -1146,7 +1305,7 @@ async function importCourses(after) {
     const code = normCode(parts[0]); if (!code) continue;
     const c = DATA.courses[code] || (DATA.courses[code] = {});
     c.name = parts[1] || c.name || ''; c.credits = Number(parts[2]) || c.credits || 0;
-    const off = (parts[3] || '').toUpperCase(); c.offered = off === 'F' || off === 'S' ? off : '';
+    setCourseTerms(c, parseTerms(parts[3]));
     if (/^(y|yes|x|true|1)$/i.test(parts[4] || '')) c.te = true;
     n++;
   }
@@ -1210,83 +1369,174 @@ function setupEditor() {
 
   /* Courses sheet */
   const cs = addSheet('courses', 'Courses');
-  const filter = el('input', { type: 'search', placeholder: 'Filter courses…', oninput: () => renderCourses() });
-  const newCode = el('input', { type: 'text', placeholder: 'New course number, e.g. CE A455' });
   const tbody = el('tbody');
   const eqArea = el('textarea', { rows: 8, oninput: () => { DATA.equivalents = eqArea.value.split('\n').map(l => l.split('=').map(normCode).filter(Boolean)).filter(g => g.length > 1); rebuildCanon(); markDirty(); update(); } });
+  const hasDisc = !!SR().teSubstitution;
+  const discNamesAll = () => [...new Set(Object.values(DATA.catalogs).flatMap(cat => (cat.disciplines || []).map(d => d.name)))].sort();
+
+  // Column filters. Every filter that is set must match (any combination). Text filters match anywhere in the value.
+  const F = { code: '', name: '', F: '', S: '', R: '', credits: '', te: '', disc: '' };
+  const fText = (key, ph) => { const i = el('input', { type: 'search', class: 'col-filter', placeholder: ph, 'aria-label': 'Filter ' + ph, oninput: () => { F[key] = i.value; renderCourses(); } }); i.dataset.f = key; return i; };
+  const fSel = (key, opts, label) => { const sl = el('select', { class: 'col-filter', 'aria-label': 'Filter ' + label, onchange: () => { F[key] = sl.value; renderCourses(); } }, opts.map(([v, t]) => el('option', { value: v }, t))); sl.dataset.f = key; return sl; };
+  const yesNo = label => [['', 'Any'], ['y', 'Yes'], ['n', 'No']];
+  const filterRow = el('tr', { class: 'filters' },
+    el('th', null, fText('code', 'Course')), el('th', null, fText('name', 'Name')),
+    el('th', null, fSel('F', yesNo('Fall'), 'Fall')), el('th', null, fSel('S', yesNo('Spring'), 'Spring')), el('th', null, fSel('R', yesNo('Summer'), 'Summer')),
+    el('th', null, fText('credits', 'Credits')), el('th', null, fSel('te', [['', 'Any'], ['y', 'Yes'], ['n', 'No']], 'elective list')),
+    hasDisc ? el('th', null, el('select', { class: 'col-filter disc-filter', 'aria-label': 'Filter elective ' + RU().groupItem, onchange: e => { F.disc = e.target.value; renderCourses(); } })) : null,
+    el('th', { class: 'row-act' }, el('button', { class: 'link', title: 'Show every course', onclick: () => clearFilters() }, 'Clear')));
+  function fillDiscFilter() {
+    const sl = filterRow.querySelector('.disc-filter'); if (!sl) return;
+    sl.innerHTML = '';
+    sl.append(el('option', { value: '' }, 'Any'), el('option', { value: '-' }, '— none —'), ...discNamesAll().map(n => el('option', { value: n }, n)));
+    sl.value = F.disc;
+  }
+  function clearFilters(keep) {
+    for (const k in F) F[k] = '';
+    Object.assign(F, keep || {});
+    filterRow.querySelectorAll('[data-f], .disc-filter').forEach(i => { i.value = F[i.dataset.f || 'disc'] || ''; });
+    renderCourses();
+  }
+  function matches(k, c) {
+    const has = (q, v) => !q.trim() || String(v || '').toUpperCase().includes(q.trim().toUpperCase());
+    // Course numbers also match the way students type them: "ce 432" finds CE A432.
+    const codeOk = has(F.code, k) || (!!normCode(F.code) && k.includes(normCode(F.code)));
+    if (!codeOk || !has(F.name, c.name)) return false;
+    for (const t of ['F', 'S', 'R']) if (F[t] && (F[t] === 'y') !== courseTerms(c).includes(t)) return false;
+    if (F.credits.trim() && String(c.credits) !== F.credits.trim()) return false;
+    if (F.te && (F.te === 'y') !== !!c.te) return false;
+    if (F.disc && (F.disc === '-' ? !!c.disc : c.disc !== F.disc)) return false;
+    return true;
+  }
+
+  // "+ Add course" puts an empty row at the top. Typing the course number (Enter or leaving the box) creates the course
+  // and filters the list down to it, so it is easy to fill in the rest.
+  let adding = false;
+  function addCourseRow() {
+    if (adding) { const i = tbody.querySelector('tr.new-row input'); if (i) i.focus(); return; }
+    adding = true; renderCourses();
+  }
+  function newRow() {
+    const inp = el('input', { type: 'text', class: 'new-code', placeholder: 'Course number, e.g. CE A455', 'aria-label': 'New course number' });
+    let done = false;
+    const commit = () => {
+      if (done) return; done = true;
+      const code = normCode(inp.value);
+      adding = false;
+      if (!code) { renderCourses(); return; }
+      if (DATA.courses[code]) banner(code + ' is already in the list.', true);
+      else { DATA.courses[code] = { name: '', terms: ['F', 'S'], credits: 3 }; markDirty(); fillDatalist(); update(); }
+      clearFilters({ code });
+      const nm = tbody.querySelector('tr:not(.new-row) input[type=text]'); if (nm) nm.focus();
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { done = true; adding = false; renderCourses(); } });
+    inp.addEventListener('blur', commit);
+    // Focus the new row and bring it into view below the sticky header, even when the list was scrolled down.
+    setTimeout(() => { inp.focus({ preventScroll: true }); inp.scrollIntoView({ block: 'center' }); }, 0);
+    const cols = 8 + (hasDisc ? 1 : 0);
+    return el('tr', { class: 'new-row' }, el('td', null, inp), el('td', { colspan: cols - 1, class: 'hint' }, 'Type the course number and press Enter. Esc cancels.'));
+  }
+
   cs.append(el('div', { class: 'ed-page' },
-    el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Offered sets the black wrong-semester check; "On elective list" puts a course on the ${electiveOne()} list.`),
-      el('div', { class: 'toolbar' }, filter, newCode, el('button', { onclick: () => {
-        const c = normCode(newCode.value); if (!c) return;
-        if (DATA.courses[c]) { banner(c + ' is already in the list.', true); return; }
-        DATA.courses[c] = { name: '', offered: '', credits: 3 }; newCode.value = ''; markDirty(); fillDatalist(); filter.value = c; renderCourses();
-      } }, 'Add course'), ...(PROGRAM_TAB ? [el('span', { class: 'sep' }),
+    el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. "On elective list" puts a course on the ${electiveOne()} list. Use the boxes under the column names to filter by any combination.`),
+      el('div', { class: 'toolbar' }, el('button', { class: 'primary', onclick: addCourseRow }, icon('plus'), 'Add course'),
+        el('span', { class: 'note course-count' }), ...(PROGRAM_TAB ? [el('span', { class: 'sep' }),
       el('button', { onclick: () => importCourses(renderCourses) }, 'Import courses…'),
       el('button', { class: 'quiet', onclick: async () => {
         const ok = await dialog({ icon: 'warn', title: 'Remove every course?', body: `All ${Object.keys(DATA.courses).length} courses will be removed. Use this when starting a different program, then import your own list.`, buttons: [{ label: 'Cancel', value: false }, { label: 'Remove all', value: true, danger: true, focus: true }] });
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
-      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', null, 'Course'), el('th', null, 'Name'), el('th', null, 'Offered'), el('th', null, 'Credits'), el('th', null, 'On elective list'), el('th', null, ''))), tbody)),
+      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', { class: 'w-code' }, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr' }, 'Credits'), el('th', { class: 'w-te' }, 'On elective list'),
+        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null,
+        // Also in the sticky header, so a course can be added without scrolling back to the top.
+        el('th', { class: 'row-act' }, el('button', { class: 'icon-btn add-btn', title: 'Add course', 'aria-label': 'Add course', onclick: addCourseRow }, icon('plus')))), filterRow), tbody)),
     el('section', { class: 'step' }, step('B', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
+  // Group names used by any catalog year, for the Elective group column.
+  function discSelect(c) {
+    const names = discNamesAll();
+    if (c.disc && !names.includes(c.disc)) names.push(c.disc);
+    const sel = el('select', { onchange: () => { if (sel.value) c.disc = sel.value; else delete c.disc; markDirty(); update(); } },
+      el('option', { value: '' }, '—'), names.map(n => el('option', { value: n }, n)));
+    sel.value = c.disc || '';
+    return sel;
+  }
   function renderCourses() {
     tbody.innerHTML = '';
-    const q = filter.value.trim().toUpperCase();
-    for (const k of Object.keys(DATA.courses).sort()) {
+    fillDiscFilter();
+    if (adding) tbody.append(newRow());
+    const keys = Object.keys(DATA.courses).sort();
+    let shown = 0;
+    for (const k of keys) {
       const c = DATA.courses[k];
-      if (q && !k.includes(q) && !(c.name || '').toUpperCase().includes(q)) continue;
-      const off = el('select', { onchange: () => { c.offered = off.value; markDirty(); update(); } }, el('option', { value: '' }, 'Fall & Spring'), el('option', { value: 'F' }, 'Fall only'), el('option', { value: 'S' }, 'Spring only'));
-      off.value = c.offered || '';
+      if (!matches(k, c)) continue;
+      shown++;
+      const termBox = t => el('td', { class: 'chk' }, el('input', { type: 'checkbox', title: `${k} runs in ${TERM_WORD[t]}`, checked: courseTerms(c).includes(t),
+        onchange: e => { const now = courseTerms(c).filter(x => x !== t); if (e.target.checked) now.push(t); setCourseTerms(c, now); markDirty(); update(); } }));
       tbody.append(el('tr', null,
         el('td', null, k),
-        el('td', null, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
-        el('td', null, off),
-        el('td', null, el('input', { type: 'number', value: c.credits, min: 0, step: 1, style: { width: '60px' }, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
+        el('td', { class: 'cell-in' }, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
+        termBox('F'), termBox('S'), termBox('R'),
+        el('td', { class: 'cell-in' }, el('input', { type: 'number', value: c.credits, min: 0, step: 1, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
-        el('td', null, el('button', { onclick: async () => {
+        hasDisc ? el('td', { class: 'cell-in' }, discSelect(c)) : null,
+        el('td', { class: 'row-act' }, el('button', { class: 'icon-btn del', title: `Delete ${k}`, 'aria-label': `Delete ${k}`, onclick: async () => {
           const ok = await dialog({ icon: 'warn', title: `Delete ${k}?`, body: 'Students who enter this course will see "Not in course list".', buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true, focus: true }] });
           if (ok) { delete DATA.courses[k]; markDirty(); fillDatalist(); renderCourses(); update(); }
-        } }, 'Delete'))));
+        } }, icon('trash')))));
     }
+    const filtered = Object.values(F).some(v => String(v).trim());
+    cs.querySelector('.course-count').textContent = filtered ? `Showing ${shown} of ${keys.length} courses` : `${keys.length} courses`;
+    if (!shown && !adding) tbody.append(el('tr', null, el('td', { colspan: 9, class: 'hint' }, 'No courses match these filters.')));
   }
   renderCourses();
 
   /* Directions sheet */
   const ds = addSheet('directions', 'Directions');
   const ed = el('div', { class: 'rte', contenteditable: 'true', spellcheck: 'true', 'aria-label': 'Directions text' });
-  ed.innerHTML = DATA.directions || DIRECTIONS;
+  ed.innerHTML = DATA.directions || defaultDirections();
   const saveDirs = () => { DATA.directions = sanitizeHTML(ed.innerHTML); markDirty(); };
   ed.addEventListener('input', saveDirs);
   ed.addEventListener('paste', e => { e.preventDefault(); const txt = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, txt); });
   const cmd = (c, v) => () => { ed.focus(); document.execCommand(c, false, v || null); saveDirs(); };
-  const tb = (label, title, fn) => el('button', { title, onmousedown: e => e.preventDefault(), onclick: fn }, label);
+  // An email-style toolbar: a text style menu and borderless icon buttons; Preview and Reset sit on the right.
+  const tb = (ic, title, fn) => el('button', { class: 'icon-btn', title, 'aria-label': title, onmousedown: e => e.preventDefault(), onclick: fn }, icon(ic));
+  const fmt = el('select', { class: 'rte-format', title: 'Text style', 'aria-label': 'Text style', onchange: () => cmd('formatBlock', fmt.value)() },
+    el('option', { value: 'p' }, 'Normal text'), el('option', { value: 'h3' }, 'Heading'));
+  document.addEventListener('selectionchange', () => {
+    const n = (document.getSelection() || {}).anchorNode;
+    if (!n || !ed.contains(n)) return;
+    const elNode = n.nodeType === 1 ? n : n.parentElement;
+    fmt.value = elNode && elNode.closest('h1,h2,h3,h4') ? 'h3' : 'p';
+  });
   ds.append(el('div', { class: 'ed-page' }, el('section', { class: 'step' },
     step('D', 'Student directions', 'This is the pop-up students see when they click Directions. Edit it like a document; changes go into the next advisor file you download.'),
-    el('div', { class: 'rte-bar' },
-      tb('Heading', 'Section heading', cmd('formatBlock', 'h3')), tb('Text', 'Normal paragraph', cmd('formatBlock', 'p')),
-      el('span', { class: 'sep' }),
-      tb('B', 'Bold', cmd('bold')), tb('I', 'Italic', cmd('italic')),
-      tb('• List', 'Bulleted list', cmd('insertUnorderedList')), tb('1. List', 'Numbered list', cmd('insertOrderedList')),
-      tb('Link', 'Add a link to the selected text', async () => {
-        const sel = window.getSelection(); const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
-        const inp = el('input', { type: 'text', class: 'dlg-input', placeholder: 'https://' });
-        const ok = await dialog({ title: 'Add a link', body: [el('p', null, 'Select some text first, then paste the web address.'), inp], focus: inp, buttons: [{ label: 'Cancel', value: false }, { label: 'Add link', value: true, primary: true }] });
-        if (ok && range && /^https?:\/\//i.test(inp.value.trim())) { ed.focus(); sel.removeAllRanges(); sel.addRange(range); document.execCommand('createLink', false, inp.value.trim()); saveDirs(); }
-      }),
-      tb('Clear formatting', 'Remove bold, italic and links from the selection', cmd('removeFormat')),
-      el('span', { class: 'sep' }),
-      tb('Undo', 'Undo', cmd('undo')), tb('Redo', 'Redo', cmd('redo')),
-      el('span', { class: 'spacer' }),
-      el('button', { onclick: showDirections }, 'Preview'),
-      el('button', { class: 'quiet', onclick: async () => {
-        const ok = await dialog({ icon: 'warn', title: 'Reset the directions?', body: 'This replaces your edited text with the original directions.', buttons: [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, danger: true, focus: true }] });
-        if (ok) { ed.innerHTML = DIRECTIONS; delete DATA.directions; markDirty(); }
-      } }, 'Reset to default')),
-    ed)));
+    el('div', { class: 'rte-wrap' },
+      el('div', { class: 'rte-bar', role: 'toolbar', 'aria-label': 'Formatting' },
+        fmt, el('span', { class: 'sep' }),
+        tb('bold', 'Bold (Ctrl+B)', cmd('bold')), tb('italic', 'Italic (Ctrl+I)', cmd('italic')),
+        el('span', { class: 'sep' }),
+        tb('bullets', 'Bulleted list', cmd('insertUnorderedList')), tb('numbers', 'Numbered list', cmd('insertOrderedList')),
+        tb('link', 'Insert link', async () => {
+          const sel = window.getSelection(); const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+          const inp = el('input', { type: 'text', class: 'dlg-input', placeholder: 'https://' });
+          const ok = await dialog({ title: 'Add a link', body: [el('p', null, 'Select some text first, then paste the web address.'), inp], focus: inp, buttons: [{ label: 'Cancel', value: false }, { label: 'Add link', value: true, primary: true }] });
+          if (ok && range && /^https?:\/\//i.test(inp.value.trim())) { ed.focus(); sel.removeAllRanges(); sel.addRange(range); document.execCommand('createLink', false, inp.value.trim()); saveDirs(); }
+        }),
+        tb('clear', 'Clear formatting', cmd('removeFormat')),
+        el('span', { class: 'sep' }),
+        tb('undo', 'Undo (Ctrl+Z)', cmd('undo')), tb('redo', 'Redo (Ctrl+Shift+Z)', cmd('redo')),
+        el('span', { class: 'spacer' }),
+        el('button', { class: 'ghost', onclick: showDirections }, icon('eye'), 'Preview'),
+        el('button', { class: 'ghost danger-text', onclick: async () => {
+          const ok = await dialog({ icon: 'warn', title: 'Reset the directions?', body: 'This replaces your edited text with the original directions.', buttons: [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, danger: true, focus: true }] });
+          if (ok) { ed.innerHTML = defaultDirections(); delete DATA.directions; markDirty(); }
+        } }, icon('restore'), 'Reset to default')),
+      ed))));
 
   /* Manual sheet */
   const ms = addSheet('manual', 'Manual');
-  const man = el('article', { class: 'manual', html: MANUAL });
+  const man = el('article', { class: 'manual', html: manualHTML() });
   man.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); const t = man.querySelector(a.getAttribute('href')); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 64, behavior: 'smooth' }); } });
   ms.append(el('div', { class: 'ed-page' }, man));
 
@@ -1309,8 +1559,14 @@ function renderEditorStage() {
   const keys = Object.keys(DATA.catalogs).sort();
   if (!edCat || !DATA.catalogs[edCat]) edCat = DATA.catalogs[plan.catalog] ? plan.catalog : keys[keys.length - 1];
   const cat = DATA.catalogs[edCat];
-  if (edImg.getAttribute('src') !== cat.image) edImg.src = cat.image;
   edLayer.innerHTML = '';
+  if (!cat) {
+    // No catalog years yet (the blank base editor): only the Add catalog year button is useful.
+    edImg.removeAttribute('src');
+    renderBoxPanel(); renderDiscPanel(); renderYearPanel();
+    return;
+  }
+  if (edImg.getAttribute('src') !== cat.image) edImg.src = cat.image;
   cat.boxes.forEach((b, i) => {
     const lab = b.te ? `${RU().electiveShort} slot ${b.te}` : reqText(b.req || []) || '(empty)';
     const d = el('div', { class: 'ebox' + (b.te ? ' te' : '') + (i === edSel ? ' sel' : ''), 'data-i': i, title: lab,
@@ -1403,7 +1659,7 @@ function renderDiscPanel() {
     tbl.append(el('tr', null,
       el('td', null, el('input', { type: 'text', value: d.name, oninput: e => { d.name = e.target.value; markDirty(); update(); } })),
       el('td', null, el('input', { type: 'text', value: d.codes.join(', '), oninput: e => { d.codes = e.target.value.split(',').map(normCode).filter(Boolean); markDirty(); update(); } })),
-      el('td', null, el('button', { class: 'quiet', title: 'Remove this discipline', onclick: () => { cat.disciplines.splice(i, 1); markDirty(); renderDiscPanel(); update(); } }, 'Remove'))));
+      el('td', null, el('button', { class: 'icon-btn del', title: `Remove ${d.name}`, 'aria-label': `Remove ${d.name}`, onclick: () => { cat.disciplines.splice(i, 1); markDirty(); renderDiscPanel(); update(); } }, icon('trash')))));
   });
   discCard.append(tbl, el('div', { class: 'row' }, el('button', { onclick: () => { cat.disciplines.push({ name: 'New discipline', codes: [] }); markDirty(); renderDiscPanel(); } }, '+ Add discipline'),
     el('span', { class: 'note' }, `For the ${cat.label} catalog.`)));
@@ -1436,14 +1692,22 @@ async function addYearDialog() {
     const src0 = DATA.catalogs[from.value];
     const boxes = src0 ? JSON.parse(JSON.stringify(src0.boxes)).map(b => { const sx = w / src0.width, sy = h / src0.height; return Object.assign(b, { x: Math.round(b.x * sx), y: Math.round(b.y * sy), w: Math.round(b.w * sx), h: Math.round(b.h * sy) }); }) : [];
     DATA.catalogs[k] = { label: label.value.trim() || k, startYear: 2000 + Number(k.slice(0, 2)), image: src, width: w, height: h, boxes,
-      disciplines: JSON.parse(JSON.stringify((src0 || DATA.catalogs[edCat]).disciplines || [])) };
-    edCat = k; edSel = -1; markDirty(); renderHeader(); renderEditorStage();
+      disciplines: JSON.parse(JSON.stringify(((src0 || DATA.catalogs[edCat]) || {}).disciplines || [])) };
+    // The first catalog year in a new degree becomes the default, and the open plan uses it.
+    if (!DATA.catalogs[DATA.defaultCatalog]) DATA.defaultCatalog = k;
+    if (!DATA.catalogs[plan.catalog]) { plan.catalog = k; plan.startYear = DATA.catalogs[k].startYear; }
+    edCat = k; edSel = -1; markDirty(); renderHeader(); renderEditorStage(); renderChart(); update();
     banner(`Added catalog year ${DATA.catalogs[k].label}. Check the disciplines and move the boxes to match the new chart.`);
   });
 }
 function renderYearPanel() {
   yearCard.innerHTML = '';
-  const cat = DATA.catalogs[edCat]; if (!cat) return;
+  const cat = DATA.catalogs[edCat];
+  if (!cat) {
+    yearCard.append(el('div', { class: 'year-row' }, el('p', { class: 'note' }, 'No catalog years yet. Add one with its flow chart image to start placing boxes.'),
+      el('div', { class: 'year-actions' }, el('button', { class: 'primary', onclick: addYearDialog }, '+ Add catalog year'))));
+    return;
+  }
   const keys = Object.keys(DATA.catalogs).sort();
   const sel = el('select', { class: 'year-select', onchange: () => { edCat = sel.value; edSel = -1; renderEditorStage(); } });
   keys.forEach(k => sel.append(el('option', { value: k }, DATA.catalogs[k].label)));
