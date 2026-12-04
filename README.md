@@ -1,6 +1,6 @@
 # Degree Flowchart Planner
 
-A stand-alone, offline degree planner built around a program's own flow chart. Students type in their courses by semester, and the matching boxes on the flow chart color in: **green** for completed, **yellow** for in progress, **red** for planned, and **black** for a course placed in a term it isn't offered (summer included).
+A stand-alone, offline degree planner built around a program's own flow chart. Students type in their courses by semester, and the matching boxes on the flow chart color in: **green** for completed, **yellow** for in progress, **red** for planned, and **black** for a course placed in a term it isn't offered (summer included) or scheduled without its prerequisites first.
 
 The whole tool is a single HTML file. It opens in any browser, needs no server, no login and no install, and keeps student data on the student's own computer. Saved plans are HTML files too, so a student can email their plan to an advisor, who double-clicks it to see the plan.
 
@@ -25,7 +25,8 @@ The example in this repo is the **Bachelor of Science in Civil Engineering (BSCE
   - **Pick N of M groups**, for example 4 of 5 disciplines. An extra group, or a second course in the same group, overflows into the elective pool.
   - **Elective slots** filled in term order from an approved list. Each box shows which course fills it.
   - **Per-degree special rules.** The BSCE's footnote 3 lets three technical electives in one discipline replace a discipline course.
-  - Problems stand out in a callout above the summary: courses in a term they aren't offered (Fall, Spring or Summer), unknown courses, duplicates, unapproved electives and electives beyond the available slots. Click one to jump to its row.
+  - **Prerequisites.** A course needs each of its prerequisites in an earlier term. Pointing at a course name shows them.
+  - Problems stand out in a callout above the summary: courses in a term they aren't offered (Fall, Spring or Summer), missing prerequisites, unknown courses, duplicates, unapproved electives and electives beyond the available slots. Click one to jump to its row.
 - Per-year summer terms, add and remove rows and years, and a Tab order that runs down each term.
 - **Save plan** creates a new file every time (`Smith_2425_DegreePlan_2026-11-04_1430.html`), so earlier versions are always kept.
 - A two-page printout: the whole flow chart on one page, the semester plan and requirement summary on the other.
@@ -38,7 +39,7 @@ The example in this repo is the **Bachelor of Science in Civil Engineering (BSCE
   - Add catalog years from a chart image, copying boxes from an earlier year.
   - Drag and resize boxes, and search for them.
   - Set which courses fill each box. `A + B` means both belong in the box; `A | B` means either one.
-- **Courses:** the course list, Fall / Spring / Summer checkboxes for the terms each course runs in, the elective list (with each elective's discipline), and old-to-new course number equivalents. Courses can be pasted from a spreadsheet.
+- **Courses:** the course list, each course's prerequisites, Fall / Spring / Summer checkboxes for the terms each course runs in, the elective list (with each elective's discipline), and old-to-new course number equivalents. Courses can be pasted from a spreadsheet.
 - **Directions:** a small word processor for the help pop-up students see.
 - **Manual:** step-by-step instructions inside the file.
 - **Download template** produces the blank file you hand out. **Download editor file** saves your working copy.
@@ -111,7 +112,7 @@ Nothing is sent over the network. The page loads no external scripts, fonts or i
 ## Limitations
 
 - Terms are Fall, Spring and Summer. Quarter systems aren't supported.
-- Prerequisites, grade minimums and GPA aren't checked. The flow chart shows them, and the advisor confirms them. Rules that depend on GPA (like the BSCE's footnote 3) show a note instead.
+- Prerequisites are checked only where the program owner has entered them, and only as "in an earlier term". Corequisites, "one of these" prerequisites, grade minimums and GPA aren't checked. The flow chart shows them, and the advisor confirms them. Rules that depend on GPA (like the BSCE's footnote 3) show a note instead.
 - Some mail systems flag `.html` attachments. Zip the file or share it from a drive if that happens.
 - Each file is about 2–3 MB because the chart images are embedded.
 

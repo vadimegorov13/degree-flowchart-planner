@@ -21,7 +21,7 @@ To save, the app rebuilds the page from those blocks plus its own source text, t
 
 `compute()` in `src/app.js` runs on every change.
 
-1. **Entries:** every course in the grid gets a term code (`F24`, `S25`, `R25` for summer) from the first Fall year. The status is `done` (X), `ip` (IP) or `planned`. A course placed in a term that isn't in its `terms` list (summer included) gets status `err` (shown black) and an error.
+1. **Entries:** every course in the grid gets a term code (`F24`, `S25`, `R25` for summer) from the first Fall year. The status is `done` (X), `ip` (IP) or `planned`. A course placed in a term that isn't in its `terms` list (summer included) gets status `err` (shown black) and an error. So does a course whose `prereqs` aren't all in an earlier term: missing from the plan, in the same term, or later. An old or new number of a prerequisite counts.
 2. **Normalization:** `CE 432`, `ce432` and `CE A432` all become `CE A432`. Old course numbers are mapped to their current equivalent.
 3. **Duplicates:** if a course appears more than once, only the latest occurrence counts, and a warning is shown.
 4. **Course boxes:** each box has a list of alternatives, and each alternative is a list of courses that must all be present (one strip each). The alternative with the most matched courses wins.
@@ -30,7 +30,7 @@ To save, the app rebuilds the page from those blocks plus its own source text, t
 7. **Special rules:** rules a degree switches on in `specialRules`. `teSubstitution` (UAA BSCE footnote 3): if the student is one group short and N electives with enough credits share a group (from overflow, or the course's `disc`), the first N−1 fill the elective slots and the last replaces the missing group course.
 8. **Not on chart:** remaining courses are listed in the summary.
 
-Each warning has a `kind`, `error` (wrong term, unknown course), `warn` (duplicate, unapproved or extra elective) or `info` (a note), and usually `at`, the plan row it is about. Errors and warnings show in a callout above the summary; clicking one jumps to its row.
+Each warning has a `kind`, `error` (wrong term, missing prerequisite, unknown course), `warn` (duplicate, unapproved or extra elective) or `info` (a note), and usually `at`, the plan row it is about. Errors and warnings show in a callout above the summary; clicking one jumps to its row.
 
 Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from the repository root.
 
@@ -61,7 +61,7 @@ Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from 
   "defaultCatalog": "2627",
   "equivalents": [["CE A410", "CE A422"]],          // first = number on the chart
   "courses": {
-    "CE A432": { "name": "Steel Design", "terms": ["F"], "credits": 3 },
+    "CE A432": { "name": "Steel Design", "terms": ["F"], "credits": 3, "prereqs": ["CE A431"] },
     "CE A403": { "name": "Arctic Engineering", "terms": ["S", "R"], "credits": 3 },
     "CE A454": { "name": "Timber Design", "terms": ["F"], "credits": 3, "te": true, "disc": "Structural" }
   },
@@ -85,6 +85,7 @@ Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from 
 ```
 
 - `terms` lists the terms a course runs in: `F` Fall, `S` Spring, `R` Summer. An empty list turns the check off. Files from before 7.2 used `offered` (`"F"`, `"S"` or `""` for Fall and Spring); they convert when opened.
+- `prereqs` lists the courses that must be scheduled in an earlier term. Leave it out for no check.
 - `te` puts a course on the elective list; `disc` is its group, used by `teSubstitution`.
 - `req` is a list of alternatives, and each alternative is a list of courses that all belong in the box.
 - A box with `te: n` is elective slot *n*.

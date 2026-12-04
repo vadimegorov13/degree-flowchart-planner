@@ -155,6 +155,15 @@ function parseTerms(text) {
   }
   return ['F', 'S', 'R'].filter(x => out.has(x));
 }
+// Prerequisites: the courses that have to be scheduled in an earlier term. "CE123, ce 545" -> ['CE A123', 'CE A545'].
+function parsePrereqs(text) {
+  return [...new Set(String(text || '').split(/[,;]/).map(normCode).filter(Boolean))];
+}
+const coursePrereqs = c => (c && Array.isArray(c.prereqs) ? c.prereqs.map(normCode).filter(Boolean) : []);
+const anyPrereqs = () => Object.values(DATA.courses).some(c => coursePrereqs(c).length > 0);
+function setCoursePrereqs(c, list) {
+  if (list.length) c.prereqs = list; else delete c.prereqs;
+}
 function isTEApproved(code) {
   if (code === 'TE1' || code === 'TE2' || code === 'TE') return true;
   const c = DATA.courses[code] || DATA.courses[canon(code)];
@@ -206,14 +215,33 @@ function compute() {
     const tc = termCode(yi, t);
     const terms = courseTerms(c);
     const wrong = terms.length > 0 && !terms.includes(TERM_LETTER[t]);
-    entries.push({ code, canon: canon(code), course: c, status: wrong ? 'err' : statusOf(r.done), wrong,
-      term: tc, order: (yi * 3 + ti) * 100 + ri, yi, t, ri, credits: c ? Number(c.credits) || 0 : 0 });
-    // Warnings: error = must fix, warn = check with an advisor, info = a note. at = the plan row to jump to.
-    const at = { yi, t, ri };
-    if (!c) warnings.push({ kind: 'error', at, text: `${code} (${tc}) is not in the course list, so it has no name or credits.` });
-    if (wrong) warnings.push({ kind: 'error', at, text: `${code} is scheduled in ${tc}, but it is offered ${termsText(terms)} only.` });
+    // seq numbers the terms in time order: Fall, Spring, Summer of year 1, then Fall of year 2, and so on.
+    entries.push({ code, canon: canon(code), course: c, status: wrong ? 'err' : statusOf(r.done), wrong, prereq: [],
+      term: tc, seq: yi * 3 + ti, order: (yi * 3 + ti) * 100 + ri, yi, t, ri, credits: c ? Number(c.credits) || 0 : 0 });
   })));
   entries.sort((a, b) => a.order - b.order);
+
+  // Prerequisites: each one has to be in an earlier term than the course (an old or new number of it counts).
+  // A course with one that is missing, in the same term or later is shown in black, like a wrong term.
+  const firstOf = {};
+  for (const e of entries) if (!firstOf[e.canon]) firstOf[e.canon] = e;
+  for (const e of entries) {
+    for (const p of coursePrereqs(e.course)) {
+      const first = firstOf[canon(p)];
+      if (!first || first.seq >= e.seq) e.prereq.push({ code: p, term: first ? first.term : '', same: !!first && first.seq === e.seq });
+    }
+    if (e.prereq.length) e.status = 'err';
+    // Warnings: error = must fix, warn = check with an advisor, info = a note. at = the plan row to jump to.
+    const at = { yi: e.yi, t: e.t, ri: e.ri };
+    if (!e.course) warnings.push({ kind: 'error', at, text: `${e.code} (${e.term}) is not in the course list, so it has no name or credits.` });
+    if (e.wrong) warnings.push({ kind: 'error', at, text: `${e.code} is scheduled in ${e.term}, but it is offered ${termsText(courseTerms(e.course))} only.` });
+    if (e.prereq.length === 1) {
+      const p = e.prereq[0];
+      warnings.push({ kind: 'error', at, text: `${e.code} is scheduled in ${e.term}, but its prerequisite ${p.code} is ${!p.term ? 'not in the plan' : p.same ? 'in the same term' : 'scheduled later, in ' + p.term}.` });
+    } else if (e.prereq.length) {
+      warnings.push({ kind: 'error', at, text: `${e.code} is scheduled in ${e.term}, but these prerequisites are not scheduled before it: ${e.prereq.map(p => `${p.code} (${!p.term ? 'not in the plan' : p.same ? 'same term' : p.term})`).join(', ')}.` });
+    }
+  }
 
   // Duplicates: the latest occurrence counts (a retake), others are flagged.
   const byCanon = {};
@@ -394,6 +422,7 @@ const DIRECTIONS = `
 <ul>
 <li>Each course you schedule covers its box and shows the term, for example <b>F24</b> (Fall), <b>S25</b> (Spring) or <b>R25</b> (Summer).</li>
 <li><b>Black</b> means the course is in a term it isn't offered, such as a Spring-only class in the Fall, or a class that doesn't run in the summer.</li>
+<li><b>Black</b> can also mean a prerequisite isn't scheduled in an earlier term than the course. The list of problems above the requirement summary says which one; click it to jump to the course. Point at a course name in your plan to see its prerequisites. Not every prerequisite is checked, so still confirm them with your advisor.</li>
 <li>The <b>layers</b> button at the top left of the chart turns the colored boxes off, so you can read the course numbers while you fill in. Turn them back on to check that every box is covered. The <b>ⓘ</b> button next to it shows the color key.</li>
 <li><b>Zoom the chart:</b> hold Ctrl (⌘ on a Mac) and scroll over it, or use the zoom buttons above it. Drag to move around. The arrow buttons fit the chart to the pane's height or width, and the last button opens it full screen.</li>
 <li>The chart and your plan scroll separately. Drag the handle between them to make the chart wider.</li>
@@ -672,7 +701,7 @@ const legendHTML = () => el('div', { class: 'legend' },
   el('span', null, el('i', { class: 'lg planned' }, 'F22'), 'Scheduled'),
   el('span', null, el('i', { class: 'lg ip' }, 'S23'), 'In progress (IP)'),
   el('span', null, el('i', { class: 'lg done' }, 'F22'), 'Completed (X)'),
-  el('span', null, el('i', { class: 'lg err' }, 'S23'), 'Wrong semester'),
+  el('span', null, el('i', { class: 'lg err' }, 'S23'), anyPrereqs() ? 'Wrong semester, or a prerequisite is not scheduled first' : 'Wrong semester'),
   el('span', null, el('i', { class: 'lg te' }, RU().electiveShort), 'Counts as ' + electiveOne()));
 const summary = el('div', { class: 'summary' });
 const zoomPct = el('span', { class: 'zoom-pct' }, '100%');
@@ -687,7 +716,7 @@ const infoPop = el('div', { class: 'info-pop', role: 'dialog', 'aria-label': 'Co
 const infoBtn = el('button', { class: 'icon-btn info-btn', title: 'Color key and tips', 'aria-label': 'Color key and tips', 'aria-expanded': 'false',
   onclick: e => { e.stopPropagation(); setInfo(infoPop.hidden); } }, icon('info'));
 const chartBtn = (ic, title, fn) => el('button', { class: 'icon-btn', title, 'aria-label': title, onclick: fn }, icon(ic));
-function setInfo(open) { infoPop.hidden = !open; infoBtn.setAttribute('aria-expanded', String(open)); infoBtn.classList.toggle('on', open); }
+function setInfo(open) { if (open) infoPop.querySelector('.legend').replaceWith(legendHTML()); infoPop.hidden = !open; infoBtn.setAttribute('aria-expanded', String(open)); infoBtn.classList.toggle('on', open); }
 document.addEventListener('click', e => { if (!infoPop.hidden && !infoPop.contains(e.target)) setInfo(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !infoPop.hidden) setInfo(false); });
 chartWrap.append(
@@ -804,7 +833,8 @@ function coversFor(res, layer) {
       const seg = el('div', { class: 'seg ' + e.status }, el('span', { class: 't' }, e.term));
       if (r.te || r.segs.length > 1 || e.code !== normCode(s.code)) seg.append(el('span', { class: 'c' }, r.te ? e.code : shortLabel(e.code, r.segs.length)));
       cv.append(seg);
-      tips.push(`${e.code}${e.course ? ' ' + e.course.name : ''}: ${e.term}, ${e.wrong ? 'wrong semester' : e.status === 'done' ? 'completed' : e.status === 'ip' ? 'in progress' : 'planned'}`);
+      const bad = [e.wrong ? 'wrong semester' : '', e.prereq.length ? `needs ${e.prereq.map(p => p.code).join(', ')} first` : ''].filter(Boolean).join(', ');
+      tips.push(`${e.code}${e.course ? ' ' + e.course.name : ''}: ${e.term}, ${bad || (e.status === 'done' ? 'completed' : e.status === 'ip' ? 'in progress' : 'planned')}`);
     }
     if (r.asTE) { cv.append(el('span', { class: 'tag' }, RU().electiveShort)); tips.push('Counts as ' + electiveOne()); }
     if (r.te && r.why) tips.push(RU().electiveLabel + ': ' + r.why);
@@ -874,11 +904,13 @@ function update() {
       const cr = document.getElementById('cr-' + k), yr = document.getElementById('yr-' + k), dn = document.getElementById('dn-' + k);
       nm.textContent = code ? (c ? c.name : 'Not in course list') : '';
       nm.classList.toggle('unknown', !!code && !c);
-      nm.title = nm.textContent;
+      // Point at a course name to see its prerequisites.
+      const pre = coursePrereqs(c);
+      nm.title = nm.textContent + (pre.length ? '\nPrerequisites: ' + pre.join(', ') : '');
       cr.textContent = c ? c.credits : '';
       yr.textContent = termCode(yi, t);
       yr.className = 'c-yr' + (e ? ' ' + e.status : '');
-      yr.title = e && e.wrong ? 'Not offered this semester' : '';
+      yr.title = e ? [e.wrong ? 'Not offered this semester' : '', e.prereq.length ? 'Prerequisite not scheduled first: ' + e.prereq.map(p => p.code).join(', ') : ''].filter(Boolean).join('\n') : '';
       dn.classList.toggle('x', statusOf(r.done) === 'done' && !!code);
     });
     const tot = document.getElementById(`tot-${yi}-${t}`);
@@ -1190,7 +1222,7 @@ return `
 <h2 id="m-tabs">2. The editor tabs</h2>
 <ul>
 <li><b>Flowcharts</b>: catalog years, disciplines, and the colored boxes for each chart. Work top to bottom.</li>
-<li><b>Courses</b>: the course list (names, credits, the terms each runs in), the ${teOne} list, and old/new course numbers.</li>
+<li><b>Courses</b>: the course list (names, credits, prerequisites, the terms each runs in), the ${teOne} list, and old/new course numbers.</li>
 <li><b>Directions</b>: the help text students see when they click Directions.</li>
 <li><b>Manual</b>: this page.</li>
 <li><b>Plan (student view)</b>: exactly what students see. Use it to test your changes with a sample plan before you send the file out.</li>
@@ -1250,6 +1282,7 @@ ${sub ? `<h3>${esc(sub.label || 'Elective substitution')}</h3>
 <ul>
 <li><b>Add course</b>: type the number and click Add course, then fill in the name and credits.</li>
 <li><b>Fall, Spring, Summer</b>: tick every term the course runs in. If a student schedules it in a term that isn't ticked, its box turns <b>black</b> and they see a warning. Summer is off unless you tick it, so tick Summer for each course that runs in the summer. A course with no terms ticked is never flagged.</li>
+<li><b>Prerequisites</b>: the numbers of the courses a student needs first, separated by commas, like <code>CE 431, ES 331</code>. All of them have to be in an earlier term of the student's plan. If one is missing, in the same term or later, the course's box turns <b>black</b> and the student sees an error that names it. Leave the cell empty for no check, and leave out a course that may be taken in the same term. A number shown in red is not in the course list. To see every course that needs a given course, type its number in the filter under <b>Prerequisites</b>.</li>
 <li><b>On elective list</b>: tick to put a course on the ${teOne} list.</li>
 <li><b>Equivalent course numbers</b>: one group per line, like <code>CE A410 = CE A422</code>. The first number is the one used on the chart; the others count for the same box. Use this when a course is renumbered.</li>
 <li>The course list is shared by every catalog year.</li>
@@ -1272,7 +1305,7 @@ ${sub ? `<h3>${esc(sub.label || 'Elective substitution')}</h3>
 <ol>
 <li>Each course a student enters gets a term code (F24, S25, R25 for summer) from the First Fall year.</li>
 <li>Each box takes the matching courses. If the same course is entered twice, only the latest one counts, and the student sees a warning.</li>
-<li>Color: <b>green</b> X (completed), <b>yellow</b> IP (in progress), <b>red</b> planned, <b>black</b> scheduled in a term it isn't offered.</li>
+<li>Color: <b>green</b> X (completed), <b>yellow</b> IP (in progress), <b>red</b> planned, <b>black</b> scheduled in a term it isn't offered, or without one of its prerequisites in an earlier term.</li>
 <li>Then the ${grp} and ${teOne} rules from section 6 run.</li>
 <li>Courses that don't belong to any box are listed under the requirement summary as "Not on this flow chart".</li>
 </ol>
@@ -1281,7 +1314,7 @@ ${sub ? `<h3>${esc(sub.label || 'Elective substitution')}</h3>
 <table class="mt"><tr><th>Problem</th><th>Fix</th></tr>
 <tr><td>A course doesn't color its box</td><td>Check the box accepts that exact number (section 5), or add the old number as an equivalent (section 7).</td></tr>
 <tr><td>"Not in course list"</td><td>Add the course on the Courses tab.</td></tr>
-<tr><td>A box is black for no reason</td><td>Check which terms are ticked for that course on the Courses tab. A course in a summer term needs Summer ticked.</td></tr>
+<tr><td>A box is black for no reason</td><td>Check which terms are ticked for that course on the Courses tab. A course in a summer term needs Summer ticked. Also check its Prerequisites: each one has to be in an earlier term of the plan.</td></tr>
 <tr><td>The colored cover is offset</td><td>Select the box in step 3 and drag or nudge it.</td></tr>
 <tr><td>My changes are gone</td><td>They were not downloaded. Always download the editor file before closing.</td></tr>
 <tr><td>Students can't open the file from email</td><td>Zip it, or share it from a drive or website.</td></tr></table>`;
@@ -1375,12 +1408,12 @@ function setupEditor() {
   const discNamesAll = () => [...new Set(Object.values(DATA.catalogs).flatMap(cat => (cat.disciplines || []).map(d => d.name)))].sort();
 
   // Column filters. Every filter that is set must match (any combination). Text filters match anywhere in the value.
-  const F = { code: '', name: '', F: '', S: '', R: '', credits: '', te: '', disc: '' };
+  const F = { code: '', name: '', prereqs: '', F: '', S: '', R: '', credits: '', te: '', disc: '' };
   const fText = (key, ph) => { const i = el('input', { type: 'search', class: 'col-filter', placeholder: ph, 'aria-label': 'Filter ' + ph, oninput: () => { F[key] = i.value; renderCourses(); } }); i.dataset.f = key; return i; };
   const fSel = (key, opts, label) => { const sl = el('select', { class: 'col-filter', 'aria-label': 'Filter ' + label, onchange: () => { F[key] = sl.value; renderCourses(); } }, opts.map(([v, t]) => el('option', { value: v }, t))); sl.dataset.f = key; return sl; };
   const yesNo = label => [['', 'Any'], ['y', 'Yes'], ['n', 'No']];
   const filterRow = el('tr', { class: 'filters' },
-    el('th', null, fText('code', 'Course')), el('th', null, fText('name', 'Name')),
+    el('th', null, fText('code', 'Course')), el('th', null, fText('name', 'Name')), el('th', null, fText('prereqs', 'Prerequisite')),
     el('th', null, fSel('F', yesNo('Fall'), 'Fall')), el('th', null, fSel('S', yesNo('Spring'), 'Spring')), el('th', null, fSel('R', yesNo('Summer'), 'Summer')),
     el('th', null, fText('credits', 'Credits')), el('th', null, fSel('te', [['', 'Any'], ['y', 'Yes'], ['n', 'No']], 'elective list')),
     hasDisc ? el('th', null, el('select', { class: 'col-filter disc-filter', 'aria-label': 'Filter elective ' + RU().groupItem, onchange: e => { F.disc = e.target.value; renderCourses(); } })) : null,
@@ -1402,6 +1435,9 @@ function setupEditor() {
     // Course numbers also match the way students type them: "ce 432" finds CE A432.
     const codeOk = has(F.code, k) || (!!normCode(F.code) && k.includes(normCode(F.code)));
     if (!codeOk || !has(F.name, c.name)) return false;
+    // "ce 431" finds every course that needs CE A431.
+    const pre = coursePrereqs(c);
+    if (F.prereqs.trim() && !has(F.prereqs, pre.join(', ')) && !(normCode(F.prereqs) && pre.some(x => x.includes(normCode(F.prereqs))))) return false;
     for (const t of ['F', 'S', 'R']) if (F[t] && (F[t] === 'y') !== courseTerms(c).includes(t)) return false;
     if (F.credits.trim() && String(c.credits) !== F.credits.trim()) return false;
     if (F.te && (F.te === 'y') !== !!c.te) return false;
@@ -1433,12 +1469,12 @@ function setupEditor() {
     inp.addEventListener('blur', commit);
     // Focus the new row and bring it into view below the sticky header, even when the list was scrolled down.
     setTimeout(() => { inp.focus({ preventScroll: true }); inp.scrollIntoView({ block: 'center' }); }, 0);
-    const cols = 8 + (hasDisc ? 1 : 0);
+    const cols = 9 + (hasDisc ? 1 : 0);
     return el('tr', { class: 'new-row' }, el('td', null, inp), el('td', { colspan: cols - 1, class: 'hint' }, 'Type the course number and press Enter. Esc cancels.'));
   }
 
   cs.append(el('div', { class: 'ed-page' },
-    el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. "On elective list" puts a course on the ${electiveOne()} list. Use the boxes under the column names to filter by any combination.`),
+    el('section', { class: 'step' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. Prerequisites are course numbers separated by commas, such as CE 431, ES 331: a student who doesn't have them in an earlier term sees the course in black too. "On elective list" puts a course on the ${electiveOne()} list. Use the boxes under the column names to filter by any combination.`),
       el('div', { class: 'toolbar' }, el('button', { class: 'primary', onclick: addCourseRow }, icon('plus'), 'Add course'),
         el('span', { class: 'note course-count' }), ...(PROGRAM_TAB ? [el('span', { class: 'sep' }),
       el('button', { onclick: () => importCourses(renderCourses) }, 'Import courses…'),
@@ -1446,7 +1482,8 @@ function setupEditor() {
         const ok = await dialog({ icon: 'warn', title: 'Remove every course?', body: `All ${Object.keys(DATA.courses).length} courses will be removed. Use this when starting a different program, then import your own list.`, buttons: [{ label: 'Cancel', value: false }, { label: 'Remove all', value: true, danger: true, focus: true }] });
         if (ok) { DATA.courses = {}; markDirty(); fillDatalist(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
-      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', { class: 'w-code' }, 'Course'), el('th', null, 'Name'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr' }, 'Credits'), el('th', { class: 'w-te' }, 'On elective list'),
+      el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', { class: 'w-code' }, 'Course'), el('th', null, 'Name'),
+        el('th', { class: 'w-pre', title: 'Course numbers separated by commas. Each one has to be scheduled in an earlier term.' }, 'Prerequisites'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr' }, 'Credits'), el('th', { class: 'w-te' }, 'On elective list'),
         hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null,
         // Also in the sticky header, so a course can be added without scrolling back to the top.
         el('th', { class: 'row-act' }, el('button', { class: 'icon-btn add-btn', title: 'Add course', 'aria-label': 'Add course', onclick: addCourseRow }, icon('plus')))), filterRow), tbody)),
@@ -1460,6 +1497,20 @@ function setupEditor() {
       el('option', { value: '' }, '—'), names.map(n => el('option', { value: n }, n)));
     sel.value = c.disc || '';
     return sel;
+  }
+  // Prerequisites: course numbers separated by commas, tidied up (ce431 -> CE A431) when you leave the cell.
+  // A number that isn't in the course list, or the course itself, is marked: a student could never satisfy it.
+  function prereqInput(k, c) {
+    const inp = el('input', { type: 'text', value: coursePrereqs(c).join(', '), 'aria-label': `Prerequisites of ${k}`, spellcheck: 'false', autocomplete: 'off',
+      oninput: () => { setCoursePrereqs(c, parsePrereqs(inp.value)); check(); markDirty(); update(); },
+      onchange: () => { inp.value = coursePrereqs(c).join(', '); } });
+    const check = () => {
+      const bad = coursePrereqs(c).filter(x => !course(x) || canon(x) === canon(k));
+      inp.classList.toggle('pre-bad', bad.length > 0);
+      inp.title = bad.map(x => canon(x) === canon(k) ? `${x} is this course itself.` : `${x} is not in the course list.`).join(' ');
+    };
+    check();
+    return inp;
   }
   function renderCourses() {
     tbody.innerHTML = '';
@@ -1476,6 +1527,7 @@ function setupEditor() {
       tbody.append(el('tr', null,
         el('td', null, k),
         el('td', { class: 'cell-in' }, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
+        el('td', { class: 'cell-in' }, prereqInput(k, c)),
         termBox('F'), termBox('S'), termBox('R'),
         el('td', { class: 'cell-in' }, el('input', { type: 'number', value: c.credits, min: 0, step: 1, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
@@ -1487,7 +1539,7 @@ function setupEditor() {
     }
     const filtered = Object.values(F).some(v => String(v).trim());
     cs.querySelector('.course-count').textContent = filtered ? `Showing ${shown} of ${keys.length} courses` : `${keys.length} courses`;
-    if (!shown && !adding) tbody.append(el('tr', null, el('td', { colspan: 9, class: 'hint' }, 'No courses match these filters.')));
+    if (!shown && !adding) tbody.append(el('tr', null, el('td', { colspan: 10, class: 'hint' }, 'No courses match these filters.')));
   }
   renderCourses();
 

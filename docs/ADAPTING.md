@@ -32,7 +32,8 @@ Open `dist/Blank_DegreePlan_EDITOR_v7.2.html` in Chrome or Edge. It has no cours
    ```
 
    *Terms* are the terms the course runs in: `F` (Fall), `S` (Spring) and `R` (Summer), in any combination (`FS`, `SR`, or words like `Spring Summer`). Blank means Fall and Spring. They drive the black "wrong semester" warning, so a course that doesn't run in the summer is flagged if a student puts it there. Commas or tabs both work, so you can paste straight from a spreadsheet. You can change the terms later with the Fall / Spring / Summer checkboxes.
-2. Add **Equivalent course numbers** if courses have been renumbered (`ME A410 = ME A422`): the first number is the one on the chart, and older ones count for the same box.
+2. Fill in **Prerequisites** for the courses you want checked: course numbers separated by commas (`ME 202, MATH 251`). A student who schedules the course without all of them in an earlier term sees it in black with an error. Leave out courses that may be taken in the same term.
+3. Add **Equivalent course numbers** if courses have been renumbered (`ME A410 = ME A422`): the first number is the one on the chart, and older ones count for the same box.
 
 Course numbers follow the pattern `DEPT A123`. Typing `DEPT 123` is converted automatically. Placeholder codes such as `SS1`, `HU1`, `FA` or `TE1` can be anything without a space.
 

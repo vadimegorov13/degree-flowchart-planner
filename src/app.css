@@ -388,9 +388,9 @@ table.courses{border-collapse:collapse;background:var(--paper);width:100%;border
 table.courses th,table.courses td{border:1px solid var(--line-soft);padding:4px 6px;text-align:left}
 table.courses thead tr:first-child th{background:#f4f5f6;color:var(--muted);font-weight:600;font-size:12px;padding:8px;position:sticky;top:48px;z-index:2;white-space:nowrap}
 table.courses{table-layout:fixed}
-table.courses .w-code{width:130px} table.courses .w-cr{width:96px} table.courses .w-te{width:124px} table.courses .w-disc{width:190px}
+table.courses .w-code{width:130px} table.courses .w-pre{width:190px} table.courses .w-cr{width:96px} table.courses .w-te{width:124px} table.courses .w-disc{width:190px}
 table.courses tr.filters th{background:#f4f5f6;padding:4px 6px;border-bottom:1px solid var(--line);position:sticky;top:82px;z-index:2}
-table.courses th.terms-h,table.courses td.chk{text-align:center;width:78px}
+table.courses th.terms-h,table.courses td.chk{text-align:center;width:72px}
 table.courses tr.filters select.col-filter{text-align:left}
 table.courses td:first-child{font-weight:600;white-space:nowrap}
 table.courses tbody tr:hover td{background:#fafbfa}
@@ -445,3 +445,6 @@ table.courses td.cell-in input,table.courses td.cell-in select{position:absolute
 table.courses td.cell-in select{padding-right:26px!important}
 table.courses td.cell-in input:hover,table.courses td.cell-in select:hover{background-color:#f5f7f6}
 table.courses td.cell-in input:focus,table.courses td.cell-in select:focus{background-color:#fff;box-shadow:inset 0 0 0 2px var(--accent);outline:none}
+/* A prerequisite that isn't in the course list (or is the course itself). */
+table.courses td.cell-in input.pre-bad{color:var(--danger);box-shadow:inset 0 -2px 0 var(--danger)}
+table.courses td.cell-in input.pre-bad:focus{box-shadow:inset 0 0 0 2px var(--danger)}
