@@ -73,7 +73,10 @@ body.has-tabs .app{padding-bottom:64px}
 
 /* Dialogs */
 .modal-back{position:fixed;inset:0;background:rgba(20,20,20,.38);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:#fff;border-radius:0;box-shadow:0 12px 40px rgba(0,0,0,.25);width:460px;max-width:100%;max-height:88vh;overflow:auto;padding:22px 24px 18px;text-align:left;animation:pop .14s ease-out}
+.modal{background:#fff;border-radius:0;box-shadow:0 12px 40px rgba(0,0,0,.25);width:460px;max-width:100%;max-height:88vh;overflow:auto;overscroll-behavior:contain;padding:22px 24px 18px;text-align:left;animation:pop .14s ease-out}
+/* The page behind an open dialog stays where it is; see lockPage(). --page-bar is the room its scrollbar took. */
+html.modal-open body{overflow:hidden;padding-right:var(--page-bar,0px)}
+html.modal-open .topbar,html.modal-open .tabs{right:var(--page-bar,0px)}
 .modal.wide{width:760px}
 @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
 .modal h2{margin:0 0 10px;font-size:18px;color:var(--ink)}
@@ -388,7 +391,8 @@ table.courses{border-collapse:collapse;background:var(--paper);width:100%;border
 table.courses th,table.courses td{border:1px solid var(--line-soft);padding:4px 6px;text-align:left}
 table.courses thead tr:first-child th{background:#f4f5f6;color:var(--muted);font-weight:600;font-size:12px;padding:8px;position:sticky;top:48px;z-index:2;white-space:nowrap}
 table.courses{table-layout:fixed}
-table.courses .w-code{width:130px} table.courses .w-pre{width:190px} table.courses .w-cr{width:96px} table.courses .w-te{width:124px} table.courses .w-disc{width:190px}
+table.courses .w-code{width:130px} table.courses .w-pre{width:156px} table.courses .w-cr{width:88px} table.courses .w-ger{width:92px} table.courses .w-te{width:108px} table.courses .w-disc{width:150px}
+table.courses.no-ger .col-ger{display:none}
 table.courses tr.filters th{background:#f4f5f6;padding:4px 6px;border-bottom:1px solid var(--line);position:sticky;top:82px;z-index:2}
 table.courses th.terms-h,table.courses td.chk{text-align:center;width:72px}
 table.courses tr.filters select.col-filter{text-align:left}
@@ -448,3 +452,87 @@ table.courses td.cell-in input:focus,table.courses td.cell-in select:focus{backg
 /* A prerequisite that isn't in the course list (or is the course itself). */
 table.courses td.cell-in input.pre-bad{color:var(--danger);box-shadow:inset 0 -2px 0 var(--danger)}
 table.courses td.cell-in input.pre-bad:focus{box-shadow:inset 0 0 0 2px var(--danger)}
+/* The list under a Class cell while typing (course numbers, names, and the classes of a GER list). */
+.suggest{position:fixed;z-index:40;min-width:340px;max-width:480px;overflow:auto;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.16);padding:4px 0;font-size:13px}
+.sug-head{padding:6px 10px 4px;font-size:11.5px;color:var(--muted);font-weight:600}
+.sug-head:not(:first-child){border-top:1px solid var(--line-soft);margin-top:4px}
+.sug-opt{display:flex;align-items:baseline;gap:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.sug-opt b{flex:none;min-width:84px;font-weight:600}
+.sug-opt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#444}
+.sug-opt i{flex:none;font-style:normal;font-size:10.5px;font-weight:700;color:var(--accent);background:#e3ece7;padding:0 5px}
+.sug-opt:hover,.sug-opt.on{background:#eef3f0}
+.sug-opt.on{box-shadow:inset 3px 0 0 var(--accent)}
+.sug-opt.more span::after{content:" \203A"}
+@media print{.suggest{display:none!important}}
+/* Summary: a GER box whose class is not chosen yet. */
+.chip.todo{background:#fff4d6;border-color:#e0c36a}
+/* Editor chart: GER boxes are teal (course boxes blue, elective slots purple). */
+.ebox.ger:not(.sel):not(.hit){border-color:rgba(0,128,120,.9);background:rgba(0,128,120,.12)}
+.key-swatch.teal{border-color:rgba(0,128,120,.9);background:rgba(0,128,120,.12)}
+.panel label.box-check{display:flex;align-items:center;gap:6px;margin-top:10px;font-weight:600}
+.panel label.box-check input{width:auto;margin:0}
+.panel button.link{padding:4px 0;margin-top:2px}
+/* Courses tab: links to its sections stay under the top bar, and the table headings stick below them. */
+.page-nav{position:sticky;top:48px;z-index:3;display:flex;align-items:center;gap:2px;height:36px;box-sizing:border-box;margin:-16px 0 -12px;background:var(--page);font-size:13px}
+.page-nav span{color:var(--muted);margin-right:6px}
+#sheet-courses .step{scroll-margin-top:92px}
+#sheet-courses table.courses thead tr:first-child th{top:84px}
+#sheet-courses table.courses tr.filters th{top:118px}
+/* GER lists on the Courses tab: one row per list, like the groups table on the Flowcharts tab. */
+.ger-table{width:100%;max-width:1120px}
+.ger-table th{white-space:nowrap}
+.ger-table td:first-child{width:96px}
+.ger-table td:nth-child(3){width:92px}
+.ger-table td:last-child{width:1%;white-space:nowrap}
+.ger-table .ger-code{font-weight:700;text-transform:uppercase}
+.ger-table td.ger-count,.ger-table td.ger-charts{white-space:nowrap;width:1%;padding-right:18px}
+.ger-table td.ger-count button{margin-left:6px}
+.ger-table td.ger-charts.warn{color:#b05a00}
+.ger-table td.ger-act button{vertical-align:middle}
+.ger-table td.ger-act .icon-btn{margin-left:6px}
+/* Import dialog: file, columns, options, check. */
+.modal.import{width:1080px;padding-bottom:0}
+.modal.import.drop{outline:3px dashed var(--accent);outline-offset:-8px}
+.modal.import .actions{position:sticky;bottom:0;margin:0;padding:12px 0 16px;background:#fff;border-top:1px solid var(--line-soft)}
+.imp-step{margin:0 0 16px}
+.modal-body .imp-step h3{margin:0 0 8px}
+.imp-file{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.imp select{border:1px solid var(--line);border-radius:0;background:#fff;padding:5px 8px;max-width:100%}
+.imp select:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
+.modal textarea.imp-paste{margin-top:8px;min-height:110px;line-height:1.5;tab-size:4}
+.imp-error{color:var(--danger);font-weight:600;margin:8px 0 0}
+.imp-hint{color:var(--muted);margin:0 0 6px}
+.imp-scroll{overflow:auto;border:1px solid var(--line);max-height:210px;margin-bottom:8px}
+.imp-scroll.tall{max-height:300px}
+.imp-table{border-collapse:collapse;width:100%;font-size:12.5px}
+.imp-table th,.imp-table td{border:1px solid var(--line-soft);padding:4px 8px;text-align:left;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.imp-table thead th{background:#f4f5f6;font-size:12px;color:var(--muted);font-weight:600}
+.imp-rows thead th{position:sticky;top:0;z-index:1}
+.imp-cols thead select{width:100%;min-width:150px}
+.imp-cols thead select.used{border-color:var(--accent);color:var(--accent);font-weight:700}
+.imp-cols tr.imp-names th{color:var(--ink);font-weight:700}
+.imp-rows .n{text-align:right;width:1%}
+.imp-rows td.code{font-weight:600}
+.imp-rows td.what{white-space:normal;max-width:none;min-width:280px}
+.imp-st{display:block}
+.imp-note{display:block;color:#8a5a00;font-size:12px}
+.imp-rows tr.st-new .imp-st{color:#1a6b34;font-weight:600}
+.imp-rows tr.st-update .imp-st{color:#1a56b0;font-weight:600}
+.imp-rows tr.st-same .imp-st{color:var(--muted)}
+.imp-rows .pick{width:1%;text-align:center;padding:4px 8px}
+.imp-rows .pick input{margin:0;vertical-align:middle;cursor:pointer}
+.imp-rows .pick input:disabled{cursor:default}
+.imp-rows tr.off td{background:#f7f7f7;color:#8b9096}
+.imp-rows tr.off td.code{font-weight:400;text-decoration:line-through}
+.imp-rows tr.off .imp-st{color:#5f6368;font-weight:600}
+.imp-rows tr.off .imp-note{color:inherit}
+.imp-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 8px}
+.imp-chip{padding:2px 10px;border:1px solid var(--line);background:#f4f5f6;font-size:12.5px}
+.imp-chip.st-new{background:#eaf6ec;border-color:#9fd3aa}
+.imp-chip.st-update{background:#e8eef9;border-color:#a9bbe0}
+.imp-chip.st-dup,.imp-chip.st-skip{background:#fff4d6;border-color:#e0c36a}
+.imp-check{display:inline-flex;align-items:center;gap:6px}
+.imp-sum .imp-check{margin-left:8px}
+.imp-opts{display:flex;flex-direction:column;gap:8px}
+.imp-opt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.imp-opt>label:not(.imp-check){display:inline-flex;align-items:center;gap:8px}

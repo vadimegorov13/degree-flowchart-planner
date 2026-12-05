@@ -26,13 +26,25 @@ To save, the app rebuilds the page from those blocks plus its own source text, t
 3. **Duplicates:** if a course appears more than once, only the latest occurrence counts, and a warning is shown.
 4. **Course boxes:** each box has a list of alternatives, and each alternative is a list of courses that must all be present (one strip each). The alternative with the most matched courses wins.
 5. **Pick-N groups:** for each group, the earliest matched course counts. A second course in the same group goes to the elective pool. If more than N groups are covered, the latest-scheduled group goes to the pool. Those boxes get an elective tag.
-6. **Elective slots:** the pool is made of overflow from step 5, courses on the elective list, placeholder codes `TE1` and `TE2`, and unlisted upper-level courses from the configured departments (with a warning). It is sorted by term and fills slot 1, then slot 2, and so on. Anything left over is listed as extra.
-7. **Special rules:** rules a degree switches on in `specialRules`. `teSubstitution` (UAA BSCE footnote 3): if the student is one group short and N electives with enough credits share a group (from overflow, or the course's `disc`), the first N−1 fill the elective slots and the last replaces the missing group course.
-8. **Not on chart:** remaining courses are listed in the summary.
+6. **GER boxes:** each list in `gers` fills the boxes that name it, in term order (a box's `slot` sets its place when a chart has several). A box takes a class on the list, or the list's code typed as a placeholder: `HU`, or the older `HU1`. A class that already covers a course box stays there. A class on two lists fills a box of each, and its credits count once. Classes beyond the boxes go on to the next steps. A course box with `gerCourse` (a GER course the chart names, such as WRTG A111) is covered in step 3 like any course box; it is then reported with the GER boxes as `gerCourses`, and counts once every course in the box is scheduled.
+7. **Elective slots:** the pool is made of overflow from step 5, courses on the elective list, placeholder codes `TE1` and `TE2`, and unlisted upper-level courses from the configured departments (with a warning). It is sorted by term and fills slot 1, then slot 2, and so on. Anything left over is listed as extra.
+8. **Special rules:** rules a degree switches on in `specialRules`. `teSubstitution` (UAA BSCE footnote 3): if the student is one group short and N electives with enough credits share a group (from overflow, or the course's `disc`), the first N−1 fill the elective slots and the last replaces the missing group course.
+9. **Not on chart:** remaining courses are listed in the summary.
 
 Each warning has a `kind`, `error` (wrong term, missing prerequisite, unknown course), `warn` (duplicate, unapproved or extra elective) or `info` (a note), and usually `at`, the plan row it is about. Errors and warnings show in a callout above the summary; clicking one jumps to its row.
 
 Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from the repository root.
+
+## Importing courses
+
+The editor's **Import from a file** reads a CSV file, an Excel workbook or pasted rows, all inside the page:
+
+- `readTable(bytes)` turns the file into sheets of text cells. A text file is decoded (UTF-8, UTF-16 or Windows-1252) and split by `parseDelimited()`. An `.xlsx` workbook is a zip of XML files; `readXlsx()` unpacks it with the browser's `DecompressionStream`, so no library is bundled. Old `.xls` files are refused with a message.
+- `guessColumns(rows)` finds the header row and what each column holds; the person can change it.
+- `planImport(rows, options)` checks every row against the course list and returns what importing would do, without doing it: `new`, `update`, `same` (already there, nothing to change), `dup` (repeated in the file) or `skip` (no course number), with notes on anything to look at. `options.omit` lists the rows the person unticked in the Check step; they keep their status and are marked `omit`.
+- `applyImport(plan)` carries it out, leaving out the rows marked `omit`.
+
+These functions do not touch the page, so the tests cover them. `tests/fixtures/` holds the two workbooks they read.
 
 ## Data format
 
@@ -53,7 +65,8 @@ Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from 
   "rules": {
     "groupLabel": "Disciplines", "groupItem": "discipline", "groupPick": 4,
     "electiveLabel": "Technical electives", "electiveShort": "TE",
-    "electiveDepts": ["CE", "ES", "ESM", "AE", "ENGR"], "electiveMinLevel": 3
+    "electiveDepts": ["CE", "ES", "ESM", "AE", "ENGR"], "electiveMinLevel": 3,
+    "gerLabel": "GER"                               // what the lists below are called
   },
   "specialRules": {                                 // optional, per degree
     "teSubstitution": { "label": "Footnote 3", "electives": 3, "credits": 9, "note": "…GPA of 3.00…" }
@@ -63,8 +76,13 @@ Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from 
   "courses": {
     "CE A432": { "name": "Steel Design", "terms": ["F"], "credits": 3, "prereqs": ["CE A431"] },
     "CE A403": { "name": "Arctic Engineering", "terms": ["S", "R"], "credits": 3 },
-    "CE A454": { "name": "Timber Design", "terms": ["F"], "credits": 3, "te": true, "disc": "Structural" }
+    "CE A454": { "name": "Timber Design", "terms": ["F"], "credits": 3, "te": true, "disc": "Structural" },
+    "PHIL A201": { "name": "Introduction to Philosophy", "terms": ["F", "S"], "credits": 3 }
   },
+  "gers": [                                         // shared by every catalog year
+    { "code": "HU", "name": "Humanities", "credits": 3, "courses": ["PHIL A201", "ENGL A121"] },
+    { "code": "SS", "name": "Social Sciences", "credits": 3, "courses": ["PSY A111"] }
+  ],
   "catalogs": {
     "2627": {
       "label": "2026–2027",
@@ -74,9 +92,12 @@ Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from 
       "disciplines": [ { "name": "Structural", "codes": ["CE A432", "CE A433"] } ],
       "boxes": [
         { "x": 450, "y": 240, "w": 56, "h": 40, "req": [["CE A150"]] },
-        { "x": 300, "y": 250, "w": 70, "h": 50, "req": [["CHEM A105", "CHEM A105L"]] },
-        { "x": 120, "y": 560, "w": 85, "h": 55, "req": [["HU1"], ["HU2"]] },
-        { "x": 230, "y": 840, "w": 80, "h": 55, "te": 1 }
+        { "x": 300, "y": 250, "w": 70, "h": 50, "req": [["CHEM A105", "CHEM A105L"]], "gerCourse": true },
+        { "x": 120, "y": 560, "w": 85, "h": 55, "req": [["MATH A251"], ["MATH A251F"]] },
+        { "x": 230, "y": 840, "w": 80, "h": 55, "te": 1 },
+        { "x": 120, "y": 640, "w": 85, "h": 55, "ger": "HU" },
+        { "x": 120, "y": 720, "w": 85, "h": 55, "ger": "SS", "slot": 1 },
+        { "x": 120, "y": 900, "w": 85, "h": 55, "ger": "SS", "slot": 2 }
       ]
     }
   },
@@ -89,6 +110,10 @@ Tests for the rules engine are in `tests/rules.test.js`: run `node --test` from 
 - `te` puts a course on the elective list; `disc` is its group, used by `teSubstitution`.
 - `req` is a list of alternatives, and each alternative is a list of courses that all belong in the box.
 - A box with `te: n` is elective slot *n*.
+- `gers` holds the lists of classes that fill GER boxes. `code` is what students type; `credits` is what the plan counts while only the code is in it. Every class in `courses` also needs an entry in `courses` at the top level, for its name and credits.
+- `gerCourse` on a course box marks a GER requirement that names its course (the purple boxes with a course number on the UAA charts). The requirement summary counts those boxes with the GER boxes.
+- A box with `ger: "HU"` is filled by any class on the HU list. `slot` is only needed when a chart has more than one box for the same list: the lowest slot gets the earliest class.
+- A plan may hold the list's code alone, or the code and a number (`HU1`, `SS2`), as plans made before the lists did. Both mean a class that isn't chosen yet.
 - `x`, `y`, `w` and `h` are pixels in the chart image. Covers are drawn as percentages, so they scale at any zoom.
 
 ## Plan format

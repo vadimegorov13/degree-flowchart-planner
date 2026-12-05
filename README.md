@@ -17,13 +17,14 @@ The example in this repo is the **Bachelor of Science in Civil Engineering (BSCE
 ## Features
 
 **For students and advisors**
-- A spreadsheet-style semester grid: course number, name, credits, Completed (X / IP) and term code. Names and credits fill in automatically, and `CE 432`, `ce432` and `CE A432` all work.
+- A spreadsheet-style semester grid: course number, name, credits, Completed (X / IP) and term code. Names and credits fill in automatically, and `CE 432`, `ce432` and `CE A432` all work. A list under the cell suggests courses by number or name as you type.
 - The program's real flow chart with a colored cover on each course box, positioned for each catalog year's layout.
 - A **Colored boxes** switch, so students can read the course numbers while filling in, then switch it back on to check their work.
 - Zoom (Ctrl/⌘ + scroll), drag to pan, Fit height, Fit width and Full screen. The chart and the plan scroll independently.
 - Requirement rules:
   - **Pick N of M groups**, for example 4 of 5 disciplines. An extra group, or a second course in the same group, overflows into the elective pool.
   - **Elective slots** filled in term order from an approved list. Each box shows which course fills it.
+  - **General education (GER) lists.** A box such as Humanities is filled by any class on that list. Typing the list's code, `HU`, shows its classes; the code alone stands for a class that isn't chosen yet. A class on two lists fills a box of each. A box that names its course, such as WRTG A111, can be marked as a GER course, so the GER summary counts it too.
   - **Per-degree special rules.** The BSCE's footnote 3 lets three technical electives in one discipline replace a discipline course.
   - **Prerequisites.** A course needs each of its prerequisites in an earlier term. Pointing at a course name shows them.
   - Problems stand out in a callout above the summary: courses in a term they aren't offered (Fall, Spring or Summer), missing prerequisites, unknown courses, duplicates, unapproved electives and electives beyond the available slots. Click one to jump to its row.
@@ -38,8 +39,10 @@ The example in this repo is the **Bachelor of Science in Civil Engineering (BSCE
 - **Flowcharts:**
   - Add catalog years from a chart image, copying boxes from an earlier year.
   - Drag and resize boxes, and search for them.
-  - Set which courses fill each box. `A + B` means both belong in the box; `A | B` means either one.
-- **Courses:** the course list, each course's prerequisites, Fall / Spring / Summer checkboxes for the terms each course runs in, the elective list (with each elective's discipline), and old-to-new course number equivalents. Courses can be pasted from a spreadsheet.
+  - Set which courses fill each box. `A + B` means both belong in the box; `A | B` means either one. A box can also be an elective slot, or a GER box that takes its classes from a list. A course box can be ticked as a GER course.
+- **Courses:** the course list, each course's prerequisites, Fall / Spring / Summer checkboxes for the terms each course runs in, the elective list (with each elective's discipline), and old-to-new course number equivalents.
+  - **GER lists**, also on the Courses tab: one list for each general education requirement, shared by every catalog year. A list's classes are ordinary rows of the course list, marked in its GER column, so they have terms, credits and prerequisites like any course.
+  - **Import from a file:** a CSV file, an Excel workbook (.xlsx) or pasted rows. You choose what each column holds, and every course in the file is checked before anything changes: new courses, courses already in the list (with what differs), courses repeated in the file, and rows without a course number. Untick a course to leave it out.
 - **Directions:** a small word processor for the help pop-up students see.
 - **Manual:** step-by-step instructions inside the file.
 - **Download template** produces the blank file you hand out. **Download editor file** saves your working copy.
@@ -69,12 +72,12 @@ A browser can't overwrite the HTML file it has open, so every save creates a new
 | Path | What it is |
 |---|---|
 | `src/app.js`, `src/app.css` | The whole application: rules engine, plan grid, chart, editor |
-| `degrees/<id>/` | One folder per degree: `program.json` (names, rules, special rules, courses, equivalents, catalog years, box positions), `charts/*.png` and an optional `directions.html` |
+| `degrees/<id>/` | One folder per degree: `program.json` (names, rules, special rules, courses, GER lists, equivalents, catalog years, box positions), `charts/*.png` and an optional `directions.html` |
 | `degrees/uaa-bsce/` | The UAA BSCE |
 | `degrees/_blank/` | No courses and no charts: builds the blank editor for setting up a new degree |
 | `scripts/build.py` | Builds the HTML files from `src/` and a degree folder (standard library Python only) |
 | `scripts/import_editor.py` | Brings an edited editor file back into its degree folder |
-| `tests/` | Rules engine tests (`node --test`) |
+| `tests/` | Tests for the rules engine and the course import (`node --test`) |
 | `dist/` | Prebuilt template and editor for each degree, plus the blank editor |
 | `examples/` | Sample plans (fictional students) |
 | `docs/` | [Adapting it to your program](docs/ADAPTING.md), [how it works](docs/HOW-IT-WORKS.md), screenshots |

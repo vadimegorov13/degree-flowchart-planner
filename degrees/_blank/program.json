@@ -16,11 +16,13 @@
     "electiveLabel": "Electives",
     "electiveShort": "EL",
     "electiveDepts": [],
-    "electiveMinLevel": 3
+    "electiveMinLevel": 3,
+    "gerLabel": "GER"
   },
   "specialRules": {},
   "defaultCatalog": "",
   "equivalents": [],
   "courses": {},
+  "gers": [],
   "catalogs": {}
 }
