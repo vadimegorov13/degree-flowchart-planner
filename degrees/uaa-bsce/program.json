@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "toolVersion": "7.2",
+ "toolVersion": "7.3",
  "updated": "2026-11-30",
  "program": {
   "university": "UNIVERSITY OF ALASKA ANCHORAGE",
@@ -231,8 +231,7 @@
     "F"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Geotechnical"
+   "te": true
   },
   "CE A420": {
    "name": "Transportation Engineering I",
@@ -262,8 +261,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Transportation"
+   "te": true
   },
   "CE A424": {
    "name": "Pavement Design",
@@ -272,8 +270,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Transportation"
+   "te": true
   },
   "CE A425": {
    "name": "Highway Engineering",
@@ -282,8 +279,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Transportation"
+   "te": true
   },
   "CE A426": {
    "name": "Traffic Modeling and Simulation",
@@ -292,8 +288,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Transportation"
+   "te": true
   },
   "CE A431": {
    "name": "Structural Analysis",
@@ -366,8 +361,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Environmental"
+   "te": true
   },
   "CE A447": {
    "name": "Advanced Unit Processes",
@@ -376,8 +370,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Environmental"
+   "te": true
   },
   "CE A451": {
    "name": "Advanced Structural Analysis",
@@ -385,8 +378,7 @@
     "F"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Structural"
+   "te": true
   },
   "CE A454": {
    "name": "Timber Design",
@@ -394,8 +386,7 @@
     "F"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Structural"
+   "te": true
   },
   "CE A461": {
    "name": "Hydrology Engineering",
@@ -411,8 +402,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Water Resources"
+   "te": true
   },
   "CE A464": {
    "name": "Hydraulics Engineering",
@@ -463,8 +453,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Geotechnical"
+   "te": true
   },
   "CE A612": {
    "name": "Advanced Foundation Design",
@@ -472,8 +461,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Geotechnical"
+   "te": true
   },
   "CE A631": {
    "name": "Structural Finite Elements",
@@ -482,8 +470,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Structural"
+   "te": true
   },
   "CE A639": {
    "name": "Loads on Structures",
@@ -491,8 +478,7 @@
     "F"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Structural"
+   "te": true
   },
   "CE A663": {
    "name": "Ground Water Dynamics",
@@ -501,8 +487,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Water Resources"
+   "te": true
   },
   "CE A674": {
    "name": "Waves, Tides, and Ocean Processes for Engineers",
@@ -928,6 +913,64 @@
    "credits": 3,
    "courses": [
     "ART A160"
+   ]
+  }
+ ],
+ "disciplines": [
+  {
+   "name": "Environmental",
+   "codes": [
+    "CE A442"
+   ],
+   "electives": [
+    "CE A446",
+    "CE A447"
+   ]
+  },
+  {
+   "name": "Transportation",
+   "codes": [
+    "CE A421"
+   ],
+   "electives": [
+    "CE A423",
+    "CE A424",
+    "CE A425",
+    "CE A426"
+   ]
+  },
+  {
+   "name": "Geotechnical",
+   "codes": [
+    "CE A410"
+   ],
+   "electives": [
+    "CE A414",
+    "CE A611",
+    "CE A612"
+   ]
+  },
+  {
+   "name": "Structural",
+   "codes": [
+    "CE A432",
+    "CE A433"
+   ],
+   "electives": [
+    "CE A451",
+    "CE A454",
+    "CE A631",
+    "CE A639"
+   ]
+  },
+  {
+   "name": "Water Resources",
+   "codes": [
+    "CE A464"
+   ],
+   "electives": [
+    "CE A462",
+    "CE A663"
    ]
   }
  ],
@@ -1434,39 +1477,6 @@
       [
        "CE A438"
       ]
-     ]
-    }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
      ]
     }
    ]
@@ -1989,39 +1999,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2223": {
@@ -2542,39 +2519,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2324": {
@@ -3090,39 +3034,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2425": {
@@ -3636,39 +3547,6 @@
       [
        "CE A438"
       ]
-     ]
-    }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
      ]
     }
    ]
@@ -4190,39 +4068,6 @@
       [
        "CE A438"
       ]
-     ]
-    }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
      ]
     }
    ]
@@ -4749,39 +4594,6 @@
       [
        "CE A438"
       ]
-     ]
-    }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
      ]
     }
    ]

@@ -30,8 +30,40 @@ DATA.specialRules = DATA.specialRules || {};
 DATA.gers = Array.isArray(DATA.gers) ? DATA.gers : [];
 const GERS = () => DATA.gers.filter(g => g && g.code);
 const PG = () => DATA.program, RU = () => DATA.rules, SR = () => DATA.specialRules;
+// Groups (UAA BSCE: disciplines) for the "one course in N of these" rule, one list for every catalog year. A group is
+// { name: 'Structural', codes: [...], electives: [...] }: its main courses count for it, and its electives are the
+// ones the substitution rule (footnote 3) counts as in it. A course is in a group by its number on the group, so
+// a group's new name needs no other change.
+// Files before 7.3 had the groups in each catalog year, and an elective's group on the course (disc). Every year had
+// the same groups, so they become the one list. If the years differ, the newest year's groups are kept and
+// GROUP_NOTE says so; the editor shows it when it opens.
+let GROUP_NOTE = '';
+(function oneGroupList() {
+  const years = Object.keys(DATA.catalogs).sort(), notes = [];
+  const old = years.map(k => DATA.catalogs[k].disciplines).filter(Array.isArray);
+  if (!Array.isArray(DATA.disciplines)) {
+    if (new Set(old.map(l => JSON.stringify(l))).size > 1)
+      notes.push(`The catalog years had different ${String(RU().groupLabel).toLowerCase()}. There is one list for every year now, made from the newest year's: check it on the Courses tab, step B.`);
+    DATA.disciplines = (old.length ? old[old.length - 1] : []).map(d => ({ name: d.name || '', codes: d.codes || [] }));
+  }
+  for (const k of years) delete DATA.catalogs[k].disciplines;
+  DATA.disciplines = DATA.disciplines.filter(Boolean).map(d => Object.assign(d, { name: d.name || '',
+    codes: [...new Set((d.codes || []).map(normCode).filter(Boolean))], electives: [...new Set((d.electives || []).map(normCode).filter(Boolean))] }));
+  const lost = [];
+  for (const k of Object.keys(DATA.courses).sort()) {
+    const c = DATA.courses[k];
+    if (!c.disc) continue;
+    const d = DATA.disciplines.find(x => x.name === c.disc);
+    if (d) { if (!d.electives.includes(k)) d.electives.push(k); } else lost.push(`${k} (${c.disc})`);
+    delete c.disc;
+  }
+  if (lost.length) notes.push(`These electives were in a ${RU().groupItem} that is not on the list, so they are in none now: ${lost.join(', ')}.`);
+  GROUP_NOTE = notes.join(' ');
+})();
+const GROUPS = () => DATA.disciplines;
 const pickN = () => Math.max(0, Number(RU().groupPick) || 0);
 const electiveOne = () => String(RU().electiveLabel || 'elective').replace(/s$/i, '').toLowerCase();
+const cap = t => String(t).charAt(0).toUpperCase() + String(t).slice(1);
 const shortName = () => String(PG().short || 'Degree').replace(/[^A-Za-z0-9_-]+/g, '') || 'Degree';
 // One autosave slot per degree. Files before 7.2 used a single BSCE key, still read as a fallback.
 const STORE_KEY = shortName().toLowerCase() + '-degree-plan-autosave-v1';
@@ -73,6 +105,7 @@ const ICONS = {
   restore: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18z',
   trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
   upload: 'M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z',
+  download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
   plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
   zoomIn: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm.5-7H9v2H7v1h2v2h1v-2h2V9h-2z',
   zoomOut: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z',
@@ -190,6 +223,42 @@ function setCourseGers(code, codes) {
     if (codes.includes(g.code)) { if (!onList(g, code)) (g.courses = g.courses || []).push(code); }
     else if (onList(g, code)) g.courses = g.courses.filter(k => canon(normCode(k)) !== canon(code));
   }
+}
+/* ---------- Groups a course is in ---------- */
+const inGroup = (list, code) => (list || []).some(k => canon(normCode(k)) === canon(code));
+// The group a course is an elective of, or null. An old or new number of the course counts.
+const electiveGroup = code => GROUPS().find(d => inGroup(d.electives, code)) || null;
+// Makes a course an elective of this group only (null: of none).
+function setElectiveGroup(code, d) {
+  for (const x of GROUPS()) if (x !== d && inGroup(x.electives, code)) x.electives = x.electives.filter(k => canon(normCode(k)) !== canon(code));
+  if (d && !inGroup(d.electives, code)) d.electives.push(code);
+}
+// What is wrong with the course numbers in a group's codes (main courses) or electives, one sentence each, for the
+// red borders on the Courses tab: a number that is not in the course list; one that is in another group, or in
+// this group's other field (a course counts for one group only); and a main course with no box on a year's chart,
+// since a group's course counts by covering its box.
+function groupProblems(d, field) {
+  const out = [], item = RU().groupItem;
+  for (const code of d[field] || []) {
+    if (!DATA.courses[code] && !DATA.courses[canon(code)]) out.push(`${code} is not in the course list.`);
+    for (const x of GROUPS()) for (const f of ['codes', 'electives']) {
+      if ((x === d && f === field) || !inGroup(x[f], code)) continue;
+      const what = f === 'codes' ? 'a main course' : 'an elective';
+      out.push(x === d ? `${code} is also ${what} of this ${item}.` : `${code} is also ${what} of ${x.name || 'another ' + item}.`);
+    }
+    if (field !== 'codes') continue;
+    const none = Object.keys(DATA.catalogs).sort().filter(k => !DATA.catalogs[k].boxes.some(b => !b.te && b.ger == null && (b.req || []).some(alt => alt.some(c => canon(normCode(c)) === canon(code)))));
+    const years = Object.keys(DATA.catalogs).length;
+    if (none.length) out.push(none.length === years && years > 1 ? `${code} has no box on any chart, so it can't count.`
+      : `${code} has no box on the ${none.map(k => DATA.catalogs[k].label).join(', ')} chart${none.length > 1 ? 's' : ''}, so it can't count there.`);
+  }
+  return out;
+}
+// A group needs a name of its own: the summary and the rules tell groups apart by name.
+function groupNameProblem(d) {
+  const n = String(d.name || '').trim().toLowerCase();
+  if (!n) return `A ${RU().groupItem} needs a name.`;
+  return GROUPS().some(x => x !== d && String(x.name || '').trim().toLowerCase() === n) ? `Another ${RU().groupItem} has this name.` : '';
 }
 // "hu, akns" or "Humanities; Social Sciences" -> the codes of those lists, and what matched no list.
 function parseGerCodes(text) {
@@ -349,8 +418,11 @@ async function readTable(bytes) {
 // What a column can hold. "dept" is for files that keep the subject (PHIL) and the number (A201) apart.
 const IMPORT_FIELDS = ['code', 'dept', 'name', 'credits', 'terms', 'prereqs', 'gers', 'te'];
 // Column names, checked in this order: "Course Title" is a name and "Credit Hours" are credits, not a course number.
+// The first pattern a column name matches says what the column holds. "elective" comes before "list", so a column
+// named "On elective list" is the elective list, not a GER list. The program's own names for its GER lists and its
+// electives (the column names of the Courses tab, and of an exported file) are read as those columns too.
 const IMPORT_HEADS = [
-  ['prereqs', /pre-?req|requisite/], ['gers', /\bger\b|gen(eral)?\.? ?ed|attribute|\blists?\b/], ['te', /elective/],
+  ['prereqs', /pre-?req|requisite/], ['te', /elective/], ['gers', /\bger\b|gen(eral)?\.? ?ed|attribute|\blists?\b/],
   ['terms', /term|semester|offered|offering/], ['credits', /credit|^cr\.?$|^hrs?\.?$|hours|units/],
   ['dept', /^(subject|subj\.?|dept\.?|department|prefix)( code)?$/], ['name', /title|name|description/],
   ['code', /course|class|number|^no\.?$|^num\.?$|^#$|code|catalog/]];
@@ -366,7 +438,7 @@ function guessColumns(rows) {
   const first = rows.findIndex(r => r.some(Boolean)), cols = {};
   if (first < 0) return { header: false, cols };
   const head = rows[first].map(c => String(c || '').toLowerCase().replace(/\s+/g, ' ').trim());
-  const field = h => { const f = IMPORT_HEADS.find(([, re]) => re.test(h)); return h === RU().gerLabel.toLowerCase() ? 'gers' : f ? f[0] : ''; };
+  const field = h => { const f = IMPORT_HEADS.find(([, re]) => re.test(h)); return h === RU().gerLabel.toLowerCase() ? 'gers' : h === electiveOne() ? 'te' : f ? f[0] : ''; };
   const header = !rows[first].some(c => CODE_ONE.test(c)) && head.some(h => h && field(h));
   if (header) head.forEach((h, i) => { const f = h && field(h); if (f && !(f in cols)) cols[f] = i; });
   const data = rows.slice(header ? first + 1 : first).filter(r => r.some(Boolean)).slice(0, 40);
@@ -426,14 +498,16 @@ function planImport(rows, opts) {
     const res = { n: i + 1, code: '', status: 'skip', set: {}, add: [], notes: [] };
     out.push(res);
     const cell = at(r, 'code'), where = at(r, 'dept') ? `${at(r, 'dept')} ${cell}` : cell;
-    const m = where.match(CODE_ONE);
-    if (!m) { res.notes.push(where ? `No course number in "${where.slice(0, 40)}".` : 'No course number.'); return; }
-    const typed = normCode(m[0]);
+    // A number that is in the course list as it stands is that course, a placeholder such as TE1 included.
+    const own = DATA.courses[normCode(where)] ? normCode(where) : '';
+    const m = own ? null : where.match(CODE_ONE);
+    if (!own && !m) { res.notes.push(where ? `No course number in "${where.slice(0, 40)}".` : 'No course number.'); return; }
+    const typed = own || normCode(m[0]);
     res.code = DATA.courses[typed] ? typed : DATA.courses[canon(typed)] ? canon(typed) : typed;
     if (res.code !== typed) res.notes.push(`${typed} is an older number of ${res.code}.`);
     const f = res.file = { name: '', credits: null, terms: null, prereqs: [], gers: [], te: false };
     // A cell with the number and the title together: "MUS A121 - Music Appreciation".
-    f.name = has('name') ? at(r, 'name') : has('dept') ? '' : cell.slice(m.index + m[0].length).replace(/^[\s,;:.–—-]+|[\s,;:]+$/g, '');
+    f.name = has('name') ? at(r, 'name') : has('dept') || own ? '' : cell.slice(m.index + m[0].length).replace(/^[\s,;:.–—-]+|[\s,;:]+$/g, '');
     const cr = at(r, 'credits');
     if (cr) { const n = cr.match(/\d+(\.\d+)?/); if (n) f.credits = Number(n[0]); else res.notes.push(`Credits "${cr}" is not a number.`); }
     const tm = at(r, 'terms');
@@ -449,7 +523,9 @@ function planImport(rows, opts) {
     if (gr.unknown.length) res.notes.push(`No ${L} list is called ${gr.unknown.join(', ')}.`);
     f.te = /^(y|yes|x|true|1)$/i.test(at(r, 'te'));
     // The same course on an earlier row: that row is the one used. Its lists, and anything it lacks, are taken from this one.
-    const was = seen[canon(res.code)];
+    // A repeat is a row for the same course of the list. An old number that is in the list as a course of its own
+    // (older charts use it) is not a repeat of its new number.
+    const was = seen[res.code];
     if (was) {
       res.status = 'dup';
       const w = was.file, diff = [];
@@ -462,7 +538,7 @@ function planImport(rows, opts) {
       w.te = w.te || f.te; w.gers = [...new Set([...w.gers, ...f.gers])];
       return;
     }
-    seen[canon(res.code)] = res;
+    seen[res.code] = res;
   });
   for (const res of Object.values(seen)) {
     const f = res.file, cur = DATA.courses[res.code], on = gersOf(res.code);
@@ -494,7 +570,8 @@ function planImport(rows, opts) {
     if (omit.has(r.n) && (r.status === 'new' || r.status === 'update')) r.omit = true;
     counts[r.omit ? 'omit' : r.status]++;
   }
-  const off = list && o.prune ? (list.courses || []).filter(k => !seen[canon(normCode(k))]) : [];
+  const inFile = new Set(Object.keys(seen).map(canon));
+  const off = list && o.prune ? (list.courses || []).filter(k => !inFile.has(canon(normCode(k)))) : [];
   return { rows: out, counts, off, list: list ? list.code : '' };
 }
 // Carries out what planImport() described.
@@ -511,6 +588,24 @@ function applyImport(p) {
   }
   const list = GERS().find(g => g.code === p.list);
   if (list && p.off.length) list.courses = list.courses.filter(k => !p.off.includes(k));
+}
+
+/* ---------- Exporting the course list ---------- */
+// The whole course list as a CSV file, one row per course in course-number order, whatever the filters show.
+// The columns are the ones on the Courses tab, with the terms in one cell ("Fall, Spring"), so Import from a file
+// reads the file back. It starts with a byte order mark: without one, Excel reads UTF-8 as Windows-1252.
+const csvCell = v => { const t = String(v == null ? '' : v); return /[",\r\n]|^\s|\s$/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+function coursesCsv() {
+  const lists = GERS(), withDisc = !!SR().teSubstitution, onLists = {};
+  for (const g of lists) for (const k of g.courses || []) { const key = canon(normCode(k)); (onLists[key] = onLists[key] || []).push(g.code); }
+  const head = ['Course', 'Name', 'Prerequisites', 'Terms', 'Credits', ...(lists.length ? [RU().gerLabel] : []), cap(electiveOne()),
+    ...(withDisc ? [cap(RU().groupItem || 'group')] : [])];
+  const rows = Object.keys(DATA.courses).sort().map(k => {
+    const c = DATA.courses[k];
+    return [k, c.name || '', coursePrereqs(c).join(', '), courseTerms(c).map(t => TERM_WORD[t]).join(', '), c.credits == null ? '' : c.credits,
+      ...(lists.length ? [(onLists[canon(k)] || []).join(', ')] : []), c.te ? 'Yes' : '', ...(withDisc ? [(electiveGroup(k) || {}).name || ''] : [])];
+  });
+  return '\uFEFF' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
 // What to offer under a Class cell for the text typed so far. An item is { head } (a caption) or
@@ -584,6 +679,20 @@ function statusOf(done) {
   const d = String(done || '').trim().toUpperCase();
   return d === 'X' ? 'done' : d === 'IP' ? 'ip' : 'planned';
 }
+
+/* ---------- Boxes that fill in order ---------- */
+// An elective box and a GER box do not name a course. The boxes of one kind on a chart (its elective boxes, or the
+// boxes of one GER list) take the student's classes in term order: the box with the lowest fill order gets the
+// earliest class. Boxes with the same number go from the top of the chart down, then left to right.
+// The number is kept in te for an elective box and in slot for a GER box (none means 1).
+const fillOrder = b => Math.max(1, Math.round(Number(b.te ? b.te : b.slot)) || 1);
+const setFillOrder = (b, n) => { n = Math.max(1, Math.round(Number(n)) || 1); if (b.te) b.te = n; else if (n > 1) b.slot = n; else delete b.slot; };
+const byFillOrder = (a, b) => fillOrder(a) - fillOrder(b) || a.y - b.y || a.x - b.x;
+// The other boxes of b's kind on the chart.
+const fillKin = (cat, b) => cat.boxes.filter(x => x !== b && (b.te ? !!x.te : !x.te && x.ger != null && x.ger === b.ger));
+// The number for a box that joins them: one more than the highest.
+const nextFillOrder = (cat, b) => Math.max(0, ...fillKin(cat, b).map(fillOrder)) + 1;
+
 
 /* ---------- Rules engine ---------- */
 function compute() {
@@ -660,8 +769,9 @@ function compute() {
   });
 
   // 2. Disciplines (4 of 5), with overflow to the technical elective pool.
+  const groups = cat ? GROUPS().filter(d => d.name.trim()) : [];
   const discOf = {};
-  for (const d of (cat && cat.disciplines) || []) for (const c of d.codes) discOf[canon(normCode(c))] = d.name;
+  for (const d of groups) for (const c of d.codes) discOf[canon(normCode(c))] = d.name;
   const discHits = [];
   result.forEach((r, bi) => r && r.segs.forEach(s => {
     if (s.entry && discOf[s.entry.canon]) discHits.push({ disc: discOf[s.entry.canon], entry: s.entry, bi });
@@ -689,7 +799,7 @@ function compute() {
   const gers = [];
   for (const g of GERS()) {
     const slots = boxes.map((b, bi) => ({ b, bi })).filter(x => x.b.ger === g.code)
-      .sort((a, b) => (a.b.slot || 1) - (b.b.slot || 1) || a.b.y - b.b.y || a.b.x - b.b.x);
+      .sort((a, b) => byFillOrder(a.b, b.b));
     if (!slots.length) continue;
     const filled = free.filter(e => e.ger === g || (gerOf[e.canon] || []).includes(g)).slice(0, slots.length);
     filled.forEach((e, i) => { result[slots[i].bi] = { segs: [{ code: g.code, entry: e }], ger: g }; used.add(e); });
@@ -717,17 +827,19 @@ function compute() {
     } else notOnChart.push(e);
   }
   pool.sort((a, b) => a.entry.order - b.entry.order);
-  const teBoxes = boxes.map((b, bi) => ({ b, bi })).filter(x => x.b.te).sort((a, b) => a.b.te - b.b.te);
+  const teBoxes = boxes.map((b, bi) => ({ b, bi })).filter(x => x.b.te).sort((a, b) => byFillOrder(a.b, b.b));
 
   // 3b. Elective substitution (special rule, e.g. UAA BSCE footnote 3): one group short, but N electives
   // (with enough credits) all in one group stand in for the missing group course.
-  const discNames = ((cat && cat.disciplines) || []).map(d => d.name);
+  const discNames = groups.map(d => d.name);
   const need = Math.min(pickN(), discNames.length);
   const sub = SR().teSubstitution;
   let substitution = null, fill = pool;
   if (sub && need > 0 && Object.keys(counted).length === need - 1) {
     const n = Number(sub.electives) || 3, minCredits = Number(sub.credits) || 0;
-    const discOfPick = p => p.disc || (p.entry.course && p.entry.course.disc) || '';
+    const electiveOf = {};
+    for (const d of groups) for (const c of d.electives) electiveOf[canon(normCode(c))] = d.name;
+    const discOfPick = p => p.disc || electiveOf[p.entry.canon] || '';
     const byDisc = {};
     for (const p of pool) { const d = discOfPick(p); if (d) (byDisc[d] = byDisc[d] || []).push(p); }
     let best = null;
@@ -813,7 +925,8 @@ function dialog(opts) {
     const actions = el('div', { class: 'actions' });
     let focusBtn = null;
     for (const b of opts.buttons || [{ label: 'OK', value: true, primary: true }]) {
-      const btn = el('button', { class: (b.primary ? 'primary' : '') + (b.danger ? ' danger' : ''), onclick: () => close(b.value) }, b.label);
+      // A button closes the dialog with its value, unless it has an action of its own (Back and Next in a dialog with steps).
+      const btn = el('button', { class: [b.primary ? 'primary' : '', b.danger ? 'danger' : '', b.cls || ''].filter(Boolean).join(' '), onclick: () => (b.action ? b.action() : close(b.value)) }, b.label);
       if (b.primary || b.focus) focusBtn = focusBtn || btn;
       if (b.ref) b.ref(btn);
       actions.append(btn);
@@ -1108,7 +1221,7 @@ function renderGrid() {
       if (yi === 0 && t === 'fall') th.append(el('input', { id: 'f-startYear', class: 'yr-in', type: 'number', value: plan.startYear, 'aria-label': 'First Fall year', title: 'First Fall year: the other years follow', oninput: e => onHeader('startYear', e.target.value) }));
       else th.append(el('span', { class: 'yr-lbl', id: `th-${yi}-${t}` }, ''));
       hr.append(th);
-      ch.append(el('th', null, 'Class'), el('th', null, 'Name'), el('th', null, 'Credits'), el('th', null, 'Completed'), el('th', null, 'Year'));
+      ch.append(el('th', null, 'Class'), el('th', null, 'Name'), el('th', { class: 'num' }, 'Credits'), el('th', null, 'Completed'), el('th', null, 'Year'));
     });
     if (summer) { hr.append(end('th')); ch.append(end('th')); }
     tbl.append(hr, ch);
@@ -1512,7 +1625,7 @@ function buildPrintView() {
     terms.forEach((t, ti) => {
       if (ti) { hr.append(el('th', { class: 'gap' })); ch.append(el('th', { class: 'gap' })); }
       hr.append(el('th', { colspan: 5, class: 'pv-term' }, `${TERM_NAME[t]} Semester: ${Number(plan.startYear) + yi + (t === 'fall' ? 0 : 1)}`));
-      ch.append(el('th', null, 'Class'), el('th', null, 'Course'), el('th', null, 'Cr'), el('th', null, 'Done'), el('th', null, 'Term'));
+      ch.append(el('th', null, 'Class'), el('th', null, 'Course'), el('th', { class: 'cr' }, 'Cr'), el('th', null, 'Done'), el('th', null, 'Term'));
     });
     tbl.append(hr, ch);
     for (let ri = 0; ri < rows; ri++) {
@@ -1520,7 +1633,7 @@ function buildPrintView() {
       terms.forEach((t, ti) => {
         if (ti) tr.append(el('td', { class: 'gap' }));
         const r = y[t][ri] || blankRow(), code = normCode(r.code), c = code ? course(code) : null, e = byPos[`${yi}-${t}-${ri}`];
-        tr.append(el('td', null, code), el('td', { class: 'nm' }, code ? (c ? c.name : 'Not in course list') : ''), el('td', { class: 'n' }, c ? c.credits : ''),
+        tr.append(el('td', null, code), el('td', { class: 'nm' }, code ? (c ? c.name : 'Not in course list') : ''), el('td', { class: 'cr' }, c ? c.credits : ''),
           el('td', { class: 'n' }, code ? String(r.done || '').toUpperCase() : ''), el('td', { class: 'n ' + (e ? e.status : '') }, code ? termCode(yi, t) : ''));
       });
       tbl.append(tr);
@@ -1529,7 +1642,7 @@ function buildPrintView() {
     terms.forEach((t, ti) => {
       if (ti) tot.append(el('td', { class: 'gap' }));
       const s = y[t].reduce((a, r) => { const c = normCode(r.code) && course(normCode(r.code)); return a + (c ? Number(c.credits) || 0 : 0); }, 0);
-      tot.append(el('td', { colspan: 2, class: 'r' }, 'Total credits'), el('td', { class: 'n' }, s), el('td', { colspan: 2 }));
+      tot.append(el('td', { colspan: 2, class: 'r' }, 'Total credits'), el('td', { class: 'cr' }, s), el('td', { colspan: 2 }));
     });
     tbl.append(tot);
     grid.append(tbl);
@@ -1652,7 +1765,6 @@ function applyBoxSearch(scroll) {
   if (scroll && hits[0]) hits[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
 }
 function clearBoxSearch() { if (boxSearch.value) { boxSearch.value = ''; applyBoxSearch(false); } }
-const discCard = el('div', { class: 'step-body' });
 
 function markDirty() {
   editorDirty = true;
@@ -1721,8 +1833,8 @@ return `
 
 <h2 id="m-tabs">2. The editor tabs</h2>
 <ul>
-<li><b>Flowcharts</b>: catalog years, disciplines, and the colored boxes for each chart. Work top to bottom.</li>
-<li><b>Courses</b>: the course list (names, credits, prerequisites, the terms each runs in), the ${teOne} list, the ${gl} lists, old/new course numbers, and importing courses from a CSV or Excel file.</li>
+<li><b>Flowcharts</b>: catalog years and the colored boxes for each chart. Work top to bottom.</li>
+<li><b>Courses</b>: the course list (names, credits, prerequisites, the terms each runs in), the ${grps.toLowerCase()}, the ${teOne} list, the ${gl} lists, old/new course numbers, and importing and exporting courses as CSV or Excel files.</li>
 <li><b>Directions</b>: the help text students see when they click Directions.</li>
 <li><b>Manual</b>: this page.</li>
 <li><b>Plan (student view)</b>: exactly what students see. Use it to test your changes with a sample plan before you send the file out.</li>
@@ -1735,8 +1847,7 @@ return `
 <li>Enter the 4-digit catalog code (for example <code>2728</code> for 2027–28), a label, and choose the image.</li>
 <li>Choose <b>Copy boxes from</b> the most similar earlier year. The boxes are scaled to the new image, so most will already be close.</li>
 <li>Check the <b>First Fall year</b>. It is the year students start in when they pick this catalog; they can still change it on their plan.</li>
-<li>Check step 2, <b>Disciplines</b>, for this year.</li>
-<li>In step 3, move any boxes that shifted, add boxes for new courses, and delete boxes for courses that were removed (see section 4).</li>
+<li>In step 2, move any boxes that shifted, add boxes for new courses, and delete boxes for courses that were removed (see section 4).</li>
 <li>Test it on the <b>Plan (student view)</b> tab, then download both files (section 10).</li>
 </ol>
 <p>To fix a chart image without redoing the boxes, use <b>Replace image</b> in step 1. Boxes are scaled to the new image size; check they still line up.</p>
@@ -1752,7 +1863,7 @@ return `
 <li><b>Delete box</b>, or press Delete, removes it.</li>
 <li>Click <b>View full chart</b> to check the result at a large size.</li>
 </ul>
-<p>Make each box cover the course box on the chart, including its border. Blue outlines are course boxes, purple ones are technical elective slots, and teal ones are ${gl} boxes and ${gl} courses.</p>
+<p>Make each box cover the course box on the chart, including its border. Blue outlines are course boxes, purple ones are elective boxes, and teal ones are ${gl} boxes and ${gl} courses.</p>
 
 <h2 id="m-rules">5. What a box accepts</h2>
 <p>Each course box has a line of course numbers that cover it. Two symbols control it:</p>
@@ -1763,35 +1874,34 @@ return `
 <tr><td><code>PHYS A212 + PHYS A212L | PHYS A214 + PHYS A214L</code></td><td>Either pair</td><td>Two strips for whichever pair matches best</td></tr>
 </table>
 <p>Placeholder codes such as <b>${te}1</b> and <b>${te}2</b> work too. Course numbers are written like <code>CE A432</code>; the tool also accepts <code>CE 432</code>.</p>
-<p>A <b>Technical elective slot</b> is a different kind of box: it doesn't name a course. Slots fill in order (slot 1 first) with the student's technical electives, in the order they are scheduled.</p>
-<p>A <b>${gl} box</b> doesn't name a course either. Set the box's <b>Type</b> to ${gl} box and choose a list: any class on that list fills the box (section 7). When a chart has two boxes for the same list, <b>Fill order</b> says which one gets the earlier class.</p>
+<p>An <b>Elective box</b> doesn't name a course: set the box's <b>Type</b> to Elective box, and the student's technical electives fill the elective boxes in the order they are scheduled.</p>
+<p>A <b>${gl} box</b> doesn't name a course either. Set the box's <b>Type</b> to ${gl} box and choose a list: any class on that list fills the box (section 7).</p>
+<p><b>Fill order</b> works the same way for both. It appears once a chart has more than one box of a kind: two elective boxes, or two boxes for the same ${gl} list. Box 1 gets the student's earliest class, box 2 the next. A box you add or duplicate gets the next number. Boxes with the same number fill from the top of the chart down.</p>
 <p>A <b>${gl} course</b> is a box that names its course but is marked as ${gl} on the chart, like <code>WRTG A111</code>. Leave it a course box and tick <b>This course is a ${gl} course</b>. The student's ${gl} summary then counts it next to the ${gl} boxes, once every course in the box is scheduled.</p>
 
 <h2 id="m-disc">6. ${grps} and ${esc(ru.electiveLabel.toLowerCase())}</h2>
-<p>In step 2 of Flowcharts, each ${grp} has a name and the course numbers in it (a ${grp} can have more than one course). The rules students see:</p>
+<p>The ${grps.toLowerCase()} are step B on the <b>Courses</b> tab, one list for every catalog year. Each ${grp} has a name and its <b>main courses</b>, the course numbers that count for it (a ${grp} can have more than one). A main course counts by covering its box on the chart. A field gets a red border when a course number in it isn't in the course list, is in two ${grps.toLowerCase()}, or has no box on a year's chart; point at the field to see which. The rules students see:</p>
 <ul>
 <li>One course in each of <b>${pickN()}</b> ${grps.toLowerCase()}.</li>
 <li>If a student covers more ${grps.toLowerCase()} than that, the <b>latest-scheduled</b> one counts as ${teOne} instead.</li>
 <li>If a student takes two courses in one ${grp}, the <b>later</b> one counts as ${teOne}.</li>
 <li>Boxes that count as ${teOne} get a small <b>${te}</b> tag.</li>
 </ul>
-<p>The ${teOne} slots are then filled, in term order, from: courses ticked <b>On elective list</b> on the Courses tab, the ${te}1/${te}2 codes, and the overflow above. A ${esc(ru.electiveMinLevel)}00-level or higher course from ${esc((ru.electiveDepts || []).join(', ') || 'the listed departments')} that isn't on the list still fills a slot, with a "check with your advisor" warning. More electives than slots are listed as extra in the summary.</p>
+<p>The ${teOne} boxes are then filled, in term order, from: courses ticked <b>${te}</b> on the Courses tab, the ${te}1/${te}2 codes, and the overflow above. A ${esc(ru.electiveMinLevel)}00-level or higher course from ${esc((ru.electiveDepts || []).join(', ') || 'the listed departments')} that isn't on the list still fills a box, with a "check with your advisor" warning. More electives than boxes are listed as extra in the summary.</p>
 ${sub ? `<h3>${esc(sub.label || 'Elective substitution')}</h3>
 <p>This degree lets <b>${esc(sub.electives || 3)}</b> ${esc(ru.electiveLabel.toLowerCase())} (${esc(sub.credits || 9)} credits or more), all in the same ${grp}, replace one ${grp} course. A student who has one ${grp} short of ${pickN()} and three electives in one ${grp} sees the requirement as met, with this note: <i>${esc(sub.note || '')}</i></p>
-<p>For this to work, each elective needs its ${grp} set in the <b>Elective ${grp}</b> column on the Courses tab. A second course in a ${grp} (one that overflows into the electives) belongs to that ${grp} automatically.</p>` : ''}
+<p>For this to work, each elective has to be in its ${grp}: list it under <b>Electives</b> in step B of the Courses tab, or choose the ${grp} in the <b>Elective ${grp}</b> column of the course list. Both show the same thing. A second course in a ${grp} (one that overflows into the electives) belongs to that ${grp} automatically.</p>` : ''}
 
 <h2 id="m-ger">7. ${gl} lists</h2>
 <p>Some boxes on a flow chart are filled by a class the student picks from a list, such as Humanities or Social Sciences. The lists are on the <b>Courses</b> tab. There is one set for every catalog year, so a change applies to all the charts.</p>
 <ul>
-<li><b>The lists themselves</b> are in step B, under the course list (<b>${gl} lists</b> at the top of the tab jumps there). A list is one row: a short <b>code</b> (<code>HU</code>), a <b>name</b> (Humanities) and its <b>credits</b>, which a student's plan counts while it holds only the code.</li>
-<li><b>The classes of a list</b> are ordinary rows of the course list, with the list's code in the <b>${gl}</b> column. They have a name, credits, terms and prerequisites like every other course, and are edited in the same place.</li>
-<li><b>Show</b>, in a list's row, narrows the course list to that list's classes. The filter under the <b>${gl}</b> column does the same; <b>Clear</b> shows every course again.</li>
-<li><b>To put a course on a list</b>, type the list's code in its ${gl} cell. Separate several codes with commas: <code>HU, AKNS</code>. A class on two lists fills a box of each. Empty the cell to take the course off its lists.</li>
-<li><b>To add a new class to a list</b>, click Show for the list and then <b>Add course</b>: the new course goes on that list.</li>
-<li><b>To add many classes at once</b>, click <b>Import classes</b> in the list's row (section 8).</li>
+<li><b>The lists themselves</b> are in step C, under the course list (<b>${gl} lists</b> at the top of the tab jumps there). A list is one row: a short <b>code</b> (<code>HU</code>), a <b>name</b> (Humanities), its <b>credits</b>, which a student's plan counts while it holds only the code, and its <b>classes</b>: course numbers separated by commas. A class that is not in the course list gets a red border.</li>
+<li><b>The classes of a list</b> are ordinary rows of the course list, and its <b>${gl}</b> column shows the list each one is on. They have a name, credits, terms and prerequisites like every other course, and are edited in the same place.</li>
+<li><b>To put a course on a list</b>, choose the list in its ${gl} cell, or add its number to the list's classes in step C. A class can be on two lists (put it in both lists' classes); it then fills a box of each, and its ${gl} cell shows both.</li>
+<li><b>To see one list's classes</b>, choose the list in the filter under the <b>${gl}</b> column; <b>Clear</b> shows every course again. <b>Add course</b> while the filter is on puts the new course on that list.</li>
+<li><b>To add many classes at once</b>, click <b>Import from a file</b> and choose the list under <b>Options</b> (section 8).</li>
 </ul>
 <p>What students do: they type the code, <code>HU</code>, in a Class cell and the list of Humanities classes appears. Choosing one puts its course number in the plan and colors the box. A student who hasn't decided leaves <code>HU</code> in the plan; the box is still colored, and the summary shows it as not chosen yet. Plans made before the lists used codes such as <code>HU1</code> or <code>SS2</code>; they keep working.</p>
-<p><b>On flow charts</b> says how many charts use a list. A list that is not on a chart yet does nothing until a box uses it (section 5).</p>
 <p>Make a list only for a box the student fills with a class of their choice. A ${gl} box that names its course needs no list; mark it as a ${gl} course instead (section 5).</p>
 <p>A class that has its own box on the chart fills that box, not a ${gl} box, even if it is on a list.</p>
 
@@ -1800,20 +1910,30 @@ ${sub ? `<h3>${esc(sub.label || 'Elective substitution')}</h3>
 <li><b>Add course</b>: type the number and click Add course, then fill in the name and credits.</li>
 <li><b>Fall, Spring, Summer</b>: tick every term the course runs in. If a student schedules it in a term that isn't ticked, its box turns <b>black</b> and they see a warning. Summer is off unless you tick it, so tick Summer for each course that runs in the summer. A course with no terms ticked is never flagged.</li>
 <li><b>Prerequisites</b>: the numbers of the courses a student needs first, separated by commas, like <code>CE 431, ES 331</code>. All of them have to be in an earlier term of the student's plan. If one is missing, in the same term or later, the course's box turns <b>black</b> and the student sees an error that names it. Leave the cell empty for no check, and leave out a course that may be taken in the same term. A number shown in red is not in the course list. To see every course that needs a given course, type its number in the filter under <b>Prerequisites</b>.</li>
-<li><b>${gl}</b>: the codes of the ${gl} lists the course is on (section 7).</li>
-<li><b>On elective list</b>: tick to put a course on the ${teOne} list.</li>
+<li><b>${gl}</b>: the ${gl} list the course is on; choose it from the list (section 7).</li>
+<li><b>${te}</b>: tick to put a course on the ${teOne} list.</li>
 <li><b>Equivalent course numbers</b>: one group per line, like <code>CE A410 = CE A422</code>. The first number is the one used on the chart; the others count for the same box. Use this when a course is renumbered.</li>
 <li>The course list is shared by every catalog year.</li>
-<li>The tab has three parts: the course list, the ${gl} lists and the equivalent course numbers. The links at the top of the tab jump to each one.</li>
+<li>The tab has four parts: the course list, the ${grps.toLowerCase()}, the ${gl} lists and the equivalent course numbers. The links at the top of the tab jump to each one.</li>
 </ul>
 <h3>Import from a file</h3>
-<p><b>Import from a file</b> adds many courses at once. It reads a <b>CSV</b> file or an <b>Excel workbook</b> (.xlsx), or rows you paste in. Nothing changes until you click the Import button at the bottom.</p>
-<ol>
+<p><b>Import from a file</b> adds many courses at once. It reads a <b>CSV</b> file or an <b>Excel workbook</b> (.xlsx), or rows you paste in. It has two steps, and nothing changes until you click the Import button at the end.</p>
+<p><b>Step 1, File and columns</b></p>
+<ul>
 <li><b>File</b>: choose the file, or drop it on the window. For a workbook with several sheets, pick the sheet. An older .xls file has to be saved as .xlsx or CSV first. <b>Or paste the rows</b> takes rows copied from a spreadsheet or a web page; course numbers alone work too (<code>HIST A101, HIST A102</code>).</li>
 <li><b>Columns</b>: above each column, choose what it holds. The tool makes a first guess from the column names. Only the course number is needed. The rest can be the name, credits, terms (<code>Fall, Spring</code> or <code>FS</code>), prerequisites, ${gl} lists (codes or names) and whether the course is on the elective list (<code>yes</code>). If the file keeps the subject and the number apart (<code>PHIL</code> and <code>201</code>), choose <b>Subject, if separate</b> for the first.</li>
+</ul>
+<p>Click <b>Next</b>. <b>Back</b> returns here without losing anything.</p>
+<p><b>Step 2, Options and check</b></p>
+<ul>
 <li><b>Options</b>: put every course on one ${gl} list; choose whether a course that is already in the course list keeps its name, credits and terms or takes the file's; and tick the terms a new course runs in when the file has none for it. When a list is chosen, you can also take off it the classes that are not in the file, which is how to bring a list up to date each year.</li>
-<li><b>Check</b>: every course in the file is listed with what will happen to it. <b>New</b> courses are added. A course that is <b>already there</b> is not added twice; where its name, credits or terms differ from the file, the row says so. A course that is <b>repeated in the file</b> is listed once, with a note of the rows that repeat it. Rows without a course number are <b>skipped</b>; a line above the list names them. <b>Untick</b> a course to leave it out of the import; the checkbox in the heading ticks or unticks all of them. <b>Show only the rows to look at</b> leaves out the rows with nothing to report.</li>
-</ol>
+<li><b>Check</b>: every course in the file is listed with what will happen to it. <b>New</b> courses are added. A course that is <b>already there</b> is not added twice; where its name, credits or terms differ from the file, the row says so. A course that is in the file twice is listed once, with a note of the row that repeats it. A row without a course number is not imported; a line under the list names it.</li>
+<li>The counts above the list are buttons. Click <b>new</b>, <b>changed</b>, <b>already there</b> or <b>with notes</b> to see only those courses, and <b>All</b> to see every course again.</li>
+<li><b>Untick</b> a course to leave it out of the import; the checkbox in the heading ticks or unticks all the courses shown. The Import button says how many courses it will bring in.</li>
+</ul>
+
+<h3>Export to a file</h3>
+<p><b>Export to a file</b> saves every course in the list as a CSV file, which Excel and other spreadsheets open. The filters do not apply: the file always has the whole list. It has the columns of the course list, with the terms in one column (<code>Fall, Spring</code>), so <b>Import from a file</b> reads it back. Importing it again adds courses and changes names, credits, terms and prerequisites, but it never removes anything: a course, a prerequisite, a ${gl} list or an elective tick that you delete in the file stays in the course list.</p>
 
 <h2 id="m-dirs">9. Edit the Directions</h2>
 <p>The <b>Directions</b> tab is a small word processor. Use the buttons for headings, bold, lists and links. <b>Preview</b> shows the pop-up exactly as students see it. <b>Reset to default</b> brings back the original text.</p>
@@ -1843,17 +1963,13 @@ ${sub ? `<h3>${esc(sub.label || 'Elective substitution')}</h3>
 <tr><td>A ${gl} class doesn't color its box</td><td>Check the class has the list's code in its ${gl} cell on the Courses tab, and that the box's Type is ${gl} box with that list chosen (section 7).</td></tr>
 <tr><td>"Not in course list"</td><td>Add the course on the Courses tab.</td></tr>
 <tr><td>A box is black for no reason</td><td>Check which terms are ticked for that course on the Courses tab. A course in a summer term needs Summer ticked. Also check its Prerequisites: each one has to be in an earlier term of the plan.</td></tr>
-<tr><td>The colored cover is offset</td><td>Select the box in step 3 and drag or nudge it.</td></tr>
+<tr><td>The colored cover is offset</td><td>Select the box in step 2 and drag or nudge it.</td></tr>
 <tr><td>My changes are gone</td><td>They were not downloaded. Always download the editor file before closing.</td></tr>
 <tr><td>Students can't open the file from email</td><td>Zip it, or share it from a drive or website.</td></tr></table>`;
 };
 
-function refreshStep2() {
-  const s2 = sheets.flowcharts && sheets.flowcharts._step2; if (!s2) return;
-  const h = s2.querySelector('.step-head h2'), p = s2.querySelector('.step-head p');
-  h.textContent = RU().groupLabel;
-  p.textContent = `Students take one course in ${pickN()} of these groups. An extra ${RU().groupItem}, or a second course in the same ${RU().groupItem}, counts as ${electiveOne()}.` + (PROGRAM_TAB ? ' Remove all rows if your program has no such rule.' : '');
-}
+// The group rule's names and number (Program tab) show in the groups' step on the Courses tab.
+function refreshGroups() { const f = sheets.courses && sheets.courses._renderGroups; if (f) f(); }
 function setupEditor() {
   window.addEventListener('beforeunload', e => { if (editorDirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -1869,25 +1985,23 @@ function setupEditor() {
     el('span', { class: 'spacer' }),
     el('button', { onclick: () => showSheet('manual') }, 'Manual'));
 
-  /* Flowcharts sheet: 1 catalog year, 2 disciplines, 3 boxes */
+  /* Flowcharts sheet: 1 catalog year, 2 boxes. The groups (disciplines) are on the Courses tab, the same for every year. */
   const fs = addSheet('flowcharts', 'Flowcharts');
   const addBtn = el('button', { class: 'draw-btn', onclick: () => { edAdding = !edAdding; addBtn.classList.toggle('primary', edAdding); edStage.classList.toggle('adding', edAdding); } }, 'Draw new box');
   fs._addBtn = addBtn;
   fs.append(el('div', { class: 'ed-page' },
-    el('section', { class: 'step' }, step(1, 'Catalog year', 'Pick the year to work on, or add a new one. Everything below applies to this year.'), yearCard),
-    fs._step2 = el('section', { class: 'step' }, step(2, RU().groupLabel, ' '), discCard),
-    el('section', { class: 'step' }, step(3, 'Boxes on the flow chart', 'Each box is where a colored cover appears. Click a box to edit it; drag to move; drag the orange corner to resize; arrow keys nudge (Shift = 10 px).'),
+    el('section', { class: 'step' }, step(1, 'Catalog year', `Pick the year to work on, or add a new one. Everything below applies to this year. The ${String(RU().groupLabel).toLowerCase()} are on the Courses tab, the same for every year.`), yearCard),
+    el('section', { class: 'step' }, step(2, 'Boxes on the flow chart', 'Each box is where a colored cover appears. Click a box to edit it; drag to move; drag the orange corner to resize; arrow keys nudge (Shift = 10 px).'),
       el('div', { class: 'toolbar' }, boxSearch, boxSearchCount, el('span', { class: 'sep' }), addBtn, el('button', { onclick: () => showFullChart(edCat, true) }, 'View full chart'),
-        el('span', { class: 'note' }, el('i', { class: 'key-swatch blue' }), 'course box', el('i', { class: 'key-swatch purple' }), electiveOne() + ' slot', el('i', { class: 'key-swatch teal' }), RU().gerLabel + ' box or course')),
+        el('span', { class: 'note' }, el('i', { class: 'key-swatch blue' }), 'course box', el('i', { class: 'key-swatch purple' }), electiveOne() + ' box', el('i', { class: 'key-swatch teal' }), RU().gerLabel + ' box or course')),
       el('div', { class: 'ed-layout' }, el('div', { class: 'ed-stage-wrap' }, edStage), boxPanel))));
 
-  refreshStep2();
 
   /* Program sheet: names shown on the form, and the rule settings (Program tab builds only) */
   if (PROGRAM_TAB) {
   const ps = addSheet('program', 'Program');
   const pf = (label, get, set, hint, type) => {
-    const inp = el('input', { type: type || 'text', value: get(), oninput: e => { set(e.target.value); markDirty(); renderHeader(); refreshStep2(); update(); } });
+    const inp = el('input', { type: type || 'text', value: get(), oninput: e => { set(e.target.value); markDirty(); renderHeader(); refreshGroups(); update(); } });
     return el('label', { class: 'pf' }, el('span', null, label), inp, hint ? el('small', null, hint) : null);
   };
   ps.append(el('div', { class: 'ed-page' },
@@ -1898,14 +2012,14 @@ function setupEditor() {
         pf('Form title', () => PG().formTitle, v => PG().formTitle = v, 'Third line, e.g. Civil Engineering - Degree Plan Form'),
         pf('Degree', () => PG().degree, v => PG().degree = v, 'Full degree name'),
         pf('Short name', () => PG().short, v => PG().short = v, 'Used in the top bar and file names, e.g. BSCE'))),
-    el('section', { class: 'step' }, step('R', 'Requirement rules', 'Names and numbers for the two built-in rules. Leave the groups empty (Flowcharts, step 2) or add no elective slots if your program doesn\'t use one.'),
+    el('section', { class: 'step' }, step('R', 'Requirement rules', 'Names and numbers for the two built-in rules. Leave the groups empty (Courses tab, step B) or add no elective boxes if your program doesn\'t use one.'),
       el('div', { class: 'pf-grid' },
         pf('Group rule name', () => RU().groupLabel, v => RU().groupLabel = v, 'e.g. Disciplines, Tracks, Concentrations'),
         pf('One group is called a', () => RU().groupItem, v => RU().groupItem = v, 'e.g. discipline, track'),
         pf('Students must pick', () => RU().groupPick, v => RU().groupPick = Number(v) || 0, 'How many groups count; extras become electives', 'number'),
         pf('Elective pool name', () => RU().electiveLabel, v => RU().electiveLabel = v, 'e.g. Technical electives, Free electives'),
-        pf('Elective code', () => RU().electiveShort, v => RU().electiveShort = v, 'Short label on boxes and slots, e.g. TE'),
-        pf('Departments for unlisted electives', () => (RU().electiveDepts || []).join(', '), v => RU().electiveDepts = v.split(',').map(x => x.trim().toUpperCase()).filter(Boolean), 'Upper-level courses from these departments still fill a slot, with a warning'),
+        pf('Elective code', () => RU().electiveShort, v => RU().electiveShort = v, 'Short label on the elective boxes, e.g. TE'),
+        pf('Departments for unlisted electives', () => (RU().electiveDepts || []).join(', '), v => RU().electiveDepts = v.split(',').map(x => x.trim().toUpperCase()).filter(Boolean), 'Upper-level courses from these departments still fill an elective box, with a warning'),
         pf('Lowest level for unlisted electives', () => RU().electiveMinLevel, v => RU().electiveMinLevel = Number(v) || 3, '3 = 300-level and up', 'number'),
         pf('General education name', () => RU().gerLabel, v => { RU().gerLabel = v.trim() || 'GER'; renderGers(); },
           'Names the lists of classes that fill general education boxes, e.g. GER, Gen ed, Core')))));
@@ -1914,9 +2028,12 @@ function setupEditor() {
   /* Courses sheet */
   const cs = addSheet('courses', 'Courses');
   const tbody = el('tbody');
-  const eqArea = el('textarea', { rows: 8, oninput: () => { DATA.equivalents = eqArea.value.split('\n').map(l => l.split('=').map(normCode).filter(Boolean)).filter(g => g.length > 1); rebuildCanon(); markDirty(); update(); } });
+  // Equivalent course numbers (step D): one line per group. The box is as tall as its lines, and grows as you type.
+  const eqArea = el('textarea', { class: 'eq-area', rows: 1, spellcheck: 'false', placeholder: 'CE A410 = CE A422', 'aria-label': 'Equivalent course numbers',
+    oninput: () => { fitEq(); DATA.equivalents = eqArea.value.split('\n').map(l => l.split('=').map(normCode).filter(Boolean)).filter(g => g.length > 1); rebuildCanon(); markDirty(); update(); } });
+  const fitEq = () => { eqArea.rows = Math.max(1, eqArea.value.split('\n').length); };
   const hasDisc = !!SR().teSubstitution;
-  const discNamesAll = () => [...new Set(Object.values(DATA.catalogs).flatMap(cat => (cat.disciplines || []).map(d => d.name)))].sort();
+  const groupNames = () => [...new Set(GROUPS().map(d => d.name.trim()).filter(Boolean))];
 
   // Column filters. Every filter that is set must match (any combination). Text filters match anywhere in the value.
   const F = { code: '', name: '', prereqs: '', F: '', S: '', R: '', credits: '', ger: '', te: '', disc: '' };
@@ -1927,13 +2044,14 @@ function setupEditor() {
   const filterRow = el('tr', { class: 'filters' },
     el('th', null, fText('code', 'Course')), el('th', null, fText('name', 'Name')), el('th', null, fText('prereqs', 'Prerequisite')),
     el('th', null, fSel('F', yesNo('Fall'), 'Fall')), el('th', null, fSel('S', yesNo('Spring'), 'Spring')), el('th', null, fSel('R', yesNo('Summer'), 'Summer')),
-    el('th', null, fText('credits', 'Credits')), el('th', { class: 'col-ger' }, fSel('ger', [['', 'Any']], RU().gerLabel + ' list')), el('th', null, fSel('te', [['', 'Any'], ['y', 'Yes'], ['n', 'No']], 'elective list')),
+    el('th', { class: 'num' }, Object.assign(fText('credits', 'Credits'), { placeholder: 'Any' })), el('th', { class: 'col-ger' }, fSel('ger', [['', 'Any']], RU().gerLabel + ' list')), el('th', null, fSel('te', [['', 'Any'], ['y', 'Yes'], ['n', 'No']], 'elective list')),
     hasDisc ? el('th', null, el('select', { class: 'col-filter disc-filter', 'aria-label': 'Filter elective ' + RU().groupItem, onchange: e => { F.disc = e.target.value; renderCourses(); } })) : null,
     el('th', { class: 'row-act' }, el('button', { class: 'link', title: 'Show every course', onclick: () => clearFilters() }, 'Clear')));
   function fillDiscFilter() {
     const sl = filterRow.querySelector('.disc-filter'); if (!sl) return;
     sl.innerHTML = '';
-    sl.append(el('option', { value: '' }, 'Any'), el('option', { value: '-' }, '— none —'), ...discNamesAll().map(n => el('option', { value: n }, n)));
+    if (F.disc && F.disc !== '-' && !groupNames().includes(F.disc)) F.disc = '';
+    sl.append(el('option', { value: '' }, 'Any'), ...groupNames().map(n => el('option', { value: n }, n)), el('option', { value: '-' }, 'None'));
     sl.value = F.disc;
   }
   // The GER column is there once the program has a list. Its filter offers each list, and "none".
@@ -1963,13 +2081,21 @@ function setupEditor() {
     const on = gerMap[canon(k)] || [];
     if (F.ger && (F.ger === '-' ? on.length > 0 : !on.includes(F.ger))) return false;
     if (F.te && (F.te === 'y') !== !!c.te) return false;
-    if (F.disc && (F.disc === '-' ? !!c.disc : c.disc !== F.disc)) return false;
+    if (F.disc) { const g = electiveGroup(k); if (F.disc === '-' ? !!g : !g || g.name.trim() !== F.disc) return false; }
     return true;
   }
 
   // "+ Add course" puts an empty row at the top. Typing the course number (Enter or leaving the box) creates the course
   // and filters the list down to it, so it is easy to fill in the rest.
   let adding = false;
+  // Every course, whatever the filters show: a filter left on would otherwise leave courses out of the file.
+  function exportCourses() {
+    const n = Object.keys(DATA.courses).length;
+    if (!n) { banner('The course list is empty, so there is nothing to export.', true); return; }
+    const name = `${shortName()}_Courses_${today().replace(/-/g, '.')}.csv`;
+    download(name, coursesCsv(), 'text/csv;charset=utf-8');
+    banner(`Saved ${n} course${n === 1 ? '' : 's'} to ${name}.`);
+  }
   function addCourseRow() {
     if (adding) { const i = tbody.querySelector('tr.new-row input'); if (i) i.focus(); return; }
     adding = true; renderCourses();
@@ -2001,37 +2127,41 @@ function setupEditor() {
   }
 
   // The course list is long, so the sections below it are one click away from anywhere on the tab.
+  const groupSection = el('section', { class: 'step', id: 'step-groups' });   // filled by renderGroups()
   const gerSection = el('section', { class: 'step', id: 'step-ger' });   // filled by renderGers()
   const jump = id => el('button', { class: 'link', onclick: () => document.getElementById(id).scrollIntoView({ block: 'start', behavior: 'smooth' }) });
-  const gerJump = jump('step-ger');
+  const gerJump = jump('step-ger'), groupJump = jump('step-groups');
   cs.append(el('div', { class: 'ed-page' },
     el('nav', { class: 'page-nav', 'aria-label': 'Sections of the Courses tab' }, el('span', null, 'On this tab'),
-      Object.assign(jump('step-courses'), { textContent: 'Course list' }), gerJump, Object.assign(jump('step-equiv'), { textContent: 'Equivalent course numbers' })),
-    el('section', { class: 'step', id: 'step-courses' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. Prerequisites are course numbers separated by commas, such as CE 431, ES 331: a student who doesn't have them in an earlier term sees the course in black too. ${RU().gerLabel} holds the codes of the ${RU().gerLabel} lists a course is on, such as HU (the lists are in step B). "On elective list" puts a course on the ${electiveOne()} list. Use the boxes under the column names to filter by any combination. Import from a file adds many courses at once from a CSV file or an Excel workbook.`),
+      Object.assign(jump('step-courses'), { textContent: 'Course list' }), groupJump, gerJump, Object.assign(jump('step-equiv'), { textContent: 'Equivalent course numbers' })),
+    el('section', { class: 'step', id: 'step-courses' }, step('A', 'Course list', `Shared by every catalog year. Tick the terms each course runs in: a student who schedules it in another term (summer included) sees it in black with a warning. Prerequisites are course numbers separated by commas, such as CE 431, ES 331: a student who doesn't have them in an earlier term sees the course in black too. ${RU().gerLabel} is the ${RU().gerLabel} list a course is on (the lists are in step C). Tick ${RU().electiveShort || cap(electiveOne())} to put a course on the ${electiveOne()} list. Use the boxes under the column names to filter by any combination. Import from a file adds many courses at once from a CSV file or an Excel workbook. Export to a file saves the whole list as a CSV file.`),
       el('div', { class: 'toolbar' }, el('button', { class: 'primary', onclick: addCourseRow }, icon('plus'), 'Add course'),
         el('button', { onclick: () => openImport(F.ger && F.ger !== '-' ? F.ger : '') }, icon('upload'), 'Import from a file'),
+        el('button', { title: 'Save every course in the list as a CSV file, which Excel opens. The filters do not apply.', onclick: exportCourses }, icon('download'), 'Export to a file'),
         el('span', { class: 'note course-count' }), ...(PROGRAM_TAB ? [el('span', { class: 'sep' }),
       el('button', { class: 'quiet', onclick: async () => {
-        const ok = await dialog({ icon: 'warn', title: 'Remove every course?', body: `All ${Object.keys(DATA.courses).length} courses will be removed, and the ${RU().gerLabel} lists are emptied. Use this when starting a different program, then import your own list.`, buttons: [{ label: 'Cancel', value: false }, { label: 'Remove all', value: true, danger: true, focus: true }] });
-        if (ok) { DATA.courses = {}; DATA.gers.forEach(g => { g.courses = []; }); markDirty(); renderGers(); renderCourses(); update(); }
+        const ok = await dialog({ icon: 'warn', title: 'Remove every course?', body: `All ${Object.keys(DATA.courses).length} courses will be removed, and the ${RU().gerLabel} lists and the ${String(RU().groupLabel).toLowerCase()} are emptied. Use this when starting a different program, then import your own list.`, buttons: [{ label: 'Cancel', value: false }, { label: 'Remove all', value: true, danger: true, focus: true }] });
+        if (ok) { DATA.courses = {}; DATA.gers.forEach(g => { g.courses = []; }); GROUPS().forEach(d => { d.codes = []; d.electives = []; }); markDirty(); renderGers(); renderGroups(); renderCourses(); update(); }
       } }, 'Remove all')] : [])),
       el('table', { class: 'courses' }, el('thead', null, el('tr', null, el('th', { class: 'w-code' }, 'Course'), el('th', null, 'Name'),
-        el('th', { class: 'w-pre', title: 'Course numbers separated by commas. Each one has to be scheduled in an earlier term.' }, 'Prerequisites'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr' }, 'Credits'),
-        el('th', { class: 'w-ger col-ger', title: 'The codes of the lists this course is on, separated by commas. The lists are in step B.' }, RU().gerLabel), el('th', { class: 'w-te' }, 'On elective list'),
-        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: which ${RU().groupItem} this elective belongs to` }, `Elective ${RU().groupItem}`) : null,
+        el('th', { class: 'w-pre', title: 'Course numbers separated by commas. Each one has to be scheduled in an earlier term.' }, 'Prerequisites'), el('th', { class: 'terms-h' }, 'Fall'), el('th', { class: 'terms-h' }, 'Spring'), el('th', { class: 'terms-h' }, 'Summer'), el('th', { class: 'w-cr num' }, 'Credits'),
+        el('th', { class: 'w-ger col-ger', title: 'The list this course is on. The lists are in step C.' }, RU().gerLabel), el('th', { class: 'w-te', title: `On the ${electiveOne()} list` }, RU().electiveShort || cap(electiveOne())),
+        hasDisc ? el('th', { class: 'w-disc', title: `For ${SR().teSubstitution.label || 'the substitution rule'}: the ${RU().groupItem} this elective is in. The same as the Electives of the ${String(RU().groupLabel).toLowerCase()} in step B.` }, `Elective ${RU().groupItem}`) : null,
         // Also in the sticky header, so a course can be added without scrolling back to the top.
         el('th', { class: 'row-act' }, el('button', { class: 'icon-btn add-btn', title: 'Add course', 'aria-label': 'Add course', onclick: addCourseRow }, icon('plus')))), filterRow), tbody)),
+    groupSection,
     gerSection,
-    el('section', { class: 'step', id: 'step-equiv' }, step('C', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
+    el('section', { class: 'step', id: 'step-equiv' }, step('D', 'Equivalent course numbers', 'One group per line, separated by "=". The first number is the one the flow chart uses; older numbers count for the same box. Example: CE A410 = CE A422'), eqArea)));
   const courseTable = cs.querySelector('#step-courses table.courses'), gerTh = courseTable.querySelector('th.w-ger');
   eqArea.value = (DATA.equivalents || []).map(g => g.join(' = ')).join('\n');
-  // Group names used by any catalog year, for the Elective group column.
-  function discSelect(c) {
-    const names = discNamesAll();
-    if (c.disc && !names.includes(c.disc)) names.push(c.disc);
-    const sel = el('select', { onchange: () => { if (sel.value) c.disc = sel.value; else delete c.disc; markDirty(); update(); } },
-      el('option', { value: '' }, '—'), names.map(n => el('option', { value: n }, n)));
-    sel.value = c.disc || '';
+  fitEq();
+  // The Elective group column: the group whose electives (step B) this course is in. Choosing one puts it there.
+  function discSelect(k) {
+    const own = electiveGroup(k);
+    const sel = el('select', { 'aria-label': `Elective ${RU().groupItem} of ${k}`, onchange: () => {
+      setElectiveGroup(k, sel.value === '' ? null : GROUPS()[Number(sel.value)]); markDirty(); renderGroups(); update(); } },
+      el('option', { value: '', 'aria-label': 'None' }, ''), GROUPS().map((d, i) => el('option', { value: String(i) }, d.name.trim() || `(${RU().groupItem} with no name)`)));
+    sel.value = own ? String(GROUPS().indexOf(own)) : '';
     return sel;
   }
   // Prerequisites: course numbers separated by commas, tidied up (ce431 -> CE A431) when you leave the cell.
@@ -2048,22 +2178,18 @@ function setupEditor() {
     check();
     return inp;
   }
-  // The GER lists a course is on, as their codes: "HU, AKNS". A code that no list has is marked, and dropped on leaving the cell.
-  function gerInput(k) {
-    const inp = el('input', { type: 'text', value: (gerMap[canon(k)] || []).join(', '), 'aria-label': `${RU().gerLabel} lists of ${k}`, spellcheck: 'false', autocomplete: 'off',
-      oninput: () => {
-        const p = parseGerCodes(inp.value);
-        setCourseGers(k, p.codes);
-        inp.classList.toggle('pre-bad', p.unknown.length > 0);
-        inp.title = p.unknown.length ? `No list has the code ${p.unknown.join(', ')}. The lists are in step B.` : '';
-        markDirty(); renderGers(); update();
-      },
-      onchange: () => {
-        const p = parseGerCodes(inp.value);
-        if (p.unknown.length) banner(`No ${RU().gerLabel} list has the code ${p.unknown.join(', ')}. The lists are in step B, below the course list.`, true);
-        inp.value = gersOf(k).join(', '); inp.classList.remove('pre-bad'); inp.title = '';
-      } });
-    return inp;
+  // The GER column: the list a course is on, chosen like the Elective discipline. A class on two lists (it fills a box
+  // of each) shows both as one choice, which stays until another is chosen; a class goes on a second list in step C.
+  function gerSelect(k) {
+    const on = gerMap[canon(k)] || [];
+    const sel = el('select', { 'aria-label': `${RU().gerLabel} list of ${k}`, onchange: () => {
+        if (sel.value === '*') return;
+        setCourseGers(k, sel.value ? [sel.value] : []); markDirty(); renderGers(); update();
+      } },
+      el('option', { value: '', 'aria-label': 'None' }, ''), on.length > 1 ? el('option', { value: '*' }, on.join(', ')) : null,
+      GERS().map(g => el('option', { value: g.code, title: g.name || '' }, g.code)));
+    sel.value = on.length > 1 ? '*' : on[0] || '';
+    return sel;
   }
   function renderCourses() {
     tbody.innerHTML = '';
@@ -2085,15 +2211,22 @@ function setupEditor() {
         el('td', { class: 'cell-in' }, el('input', { type: 'text', value: c.name || '', oninput: e => { c.name = e.target.value; markDirty(); update(); } })),
         el('td', { class: 'cell-in' }, prereqInput(k, c)),
         termBox('F'), termBox('S'), termBox('R'),
-        el('td', { class: 'cell-in' }, el('input', { type: 'number', value: c.credits, min: 0, step: 1, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
-        el('td', { class: 'cell-in col-ger' }, gerInput(k)),
+        el('td', { class: 'cell-in num' }, el('input', { type: 'number', value: c.credits, min: 0, step: 1, oninput: e => { c.credits = Number(e.target.value) || 0; markDirty(); update(); } })),
+        el('td', { class: 'cell-in col-ger' }, gerSelect(k)),
         el('td', { class: 'chk' }, el('input', { type: 'checkbox', checked: !!c.te, onchange: e => { if (e.target.checked) c.te = true; else delete c.te; markDirty(); update(); } })),
-        hasDisc ? el('td', { class: 'cell-in' }, discSelect(c)) : null,
+        hasDisc ? el('td', { class: 'cell-in' }, discSelect(k)) : null,
         el('td', { class: 'row-act' }, el('button', { class: 'icon-btn del', title: `Delete ${k}`, 'aria-label': `Delete ${k}`, onclick: async () => {
           const on = DATA.gers.filter(g => (g.courses || []).includes(k)).map(g => g.name || g.code);
-          const ok = await dialog({ icon: 'warn', title: `Delete ${k}?`, body: 'Students who enter this course will see "Not in course list".' + (on.length ? ` It also comes off the ${esc(on.join(', '))} list.` : ''),
+          const inGroups = GROUPS().filter(d => d.codes.includes(k) || d.electives.includes(k)).map(d => d.name || 'a ' + RU().groupItem);
+          const ok = await dialog({ icon: 'warn', title: `Delete ${k}?`, body: 'Students who enter this course will see "Not in course list".' + (on.length ? ` It also comes off the ${esc(on.join(', '))} list.` : '')
+              + (inGroups.length ? ` It is no longer in ${esc(inGroups.join(', '))}.` : ''),
             buttons: [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, danger: true, focus: true }] });
-          if (ok) { delete DATA.courses[k]; DATA.gers.forEach(g => { if (g.courses) g.courses = g.courses.filter(x => x !== k); }); markDirty(); renderGers(); renderCourses(); update(); }
+          if (ok) {
+            delete DATA.courses[k];
+            DATA.gers.forEach(g => { if (g.courses) g.courses = g.courses.filter(x => x !== k); });
+            GROUPS().forEach(d => { d.codes = d.codes.filter(x => x !== k); d.electives = d.electives.filter(x => x !== k); });
+            markDirty(); renderGers(); renderGroups(); renderCourses(); update();
+          }
         } }, icon('trash')))));
     }
     const filtered = Object.values(F).some(v => String(v).trim());
@@ -2102,8 +2235,68 @@ function setupEditor() {
   }
   renderCourses();
 
-  /* GER lists (step B of the Courses tab). A list is a code, a name and credits. Its classes are ordinary rows of
-     the course list, marked in that list's GER column, so they are edited the same way as every other course. */
+  /* Groups (step B of the Courses tab): the "one course in N of these" rule, UAA BSCE's disciplines. A group's main
+     courses count for it; with a substitution rule, its electives are the ones that count as in it. A field with a
+     course number that can't work has a red border, and says why when you point at it (groupProblems). */
+  function checkGroups() { groupSection.querySelectorAll('input').forEach(i => i._check && i._check()); }
+  function groupCodesInput(d, field) {
+    const inp = el('input', { type: 'text', value: d[field].join(', '), spellcheck: 'false', autocomplete: 'off',
+      placeholder: field === 'codes' ? 'Course numbers, such as CE A432, CE A433' : 'Course numbers, such as CE A451, CE A454',
+      'aria-label': `${field === 'codes' ? 'Main courses' : 'Electives'} of ${d.name || 'this ' + RU().groupItem}`,
+      oninput: () => { d[field] = parsePrereqs(inp.value); markDirty(); checkGroups(); update(); },
+      // Leaving the field tidies the numbers (ce432 -> CE A432); the Elective column of the course list follows.
+      onchange: () => { inp.value = d[field].join(', '); if (field === 'electives') renderCourses(); } });
+    inp._check = () => { const p = groupProblems(d, field); inp.classList.toggle('pre-bad', p.length > 0); inp.title = p.join(' '); };
+    return inp;
+  }
+  async function deleteGroup(d) {
+    const item = RU().groupItem;
+    if (d.codes.length || d.electives.length) {
+      const ok = await dialog({ icon: 'warn', title: `Delete ${d.name.trim() || 'this ' + item}?`, body: `Its courses stay in the course list, but they no longer count for a ${esc(item)}.`,
+        buttons: [{ label: 'Cancel', value: false }, { label: `Delete ${esc(item)}`, value: true, danger: true, focus: true }] });
+      if (!ok) return;
+    }
+    if (F.disc && F.disc === d.name.trim()) F.disc = '';
+    GROUPS().splice(GROUPS().indexOf(d), 1);
+    markDirty(); renderGroups(); renderCourses(); update();
+  }
+  function groupRow(d) {
+    const item = RU().groupItem;
+    const nameIn = el('input', { type: 'text', value: d.name, placeholder: 'Name', 'aria-label': `Name of the ${item}`, autocomplete: 'off',
+      oninput: () => {
+        const was = d.name.trim();
+        d.name = nameIn.value;
+        if (F.disc && F.disc === was) F.disc = d.name.trim();   // a filter on the old name follows the new one
+        markDirty(); checkGroups(); update();
+      },
+      onchange: () => { d.name = nameIn.value.trim(); nameIn.value = d.name; renderCourses(); } });
+    nameIn._check = () => { const p = groupNameProblem(d); nameIn.classList.toggle('pre-bad', !!p); nameIn.title = p; };
+    return el('tr', null, el('td', null, nameIn), el('td', null, groupCodesInput(d, 'codes')), hasDisc ? el('td', null, groupCodesInput(d, 'electives')) : null,
+      el('td', { class: 'ger-act' }, el('button', { class: 'icon-btn del', title: `Delete this ${item}`, 'aria-label': `Delete ${d.name.trim() || 'this ' + item}`, onclick: () => deleteGroup(d) }, icon('trash'))));
+  }
+  function renderGroups() {
+    const item = RU().groupItem, label = String(RU().groupLabel), sub = SR().teSubstitution;
+    groupJump.textContent = label;
+    groupSection.replaceChildren(
+      step('B', label, `Students take one course in ${pickN() || 'N'} of these ${label.toLowerCase()}, the same for every catalog year.${pickN() ? '' : ' (N is "Students must pick" on the Program tab.)'} Main courses count for their ${item}; an extra ${item}, or a second course in one, counts as ${electiveOne()}.`
+        + (hasDisc ? ` Electives are the ${electiveOne()}s in each ${item}, for ${sub.label || 'the substitution rule'} (the course list's Elective ${item} column sets them too).` : '')
+        + ` A red border marks a course number that can't count: point at it to see why.` + (PROGRAM_TAB ? ` Delete every ${item} if your program has no such rule.` : '')),
+      GROUPS().length ? el('table', { class: 'disc-table group-table' + (hasDisc ? ' with-electives' : '') }, el('thead', null, el('tr', null, el('th', null, cap(item)), el('th', null, 'Main courses'),
+          hasDisc ? el('th', null, `Electives (${sub.label || 'substitution'})`) : null, el('th'))),
+          el('tbody', null, GROUPS().map(groupRow)))
+        : el('p', { class: 'note' }, `No ${label.toLowerCase()}. Add them if your program has a "one course in ${pickN() || 'N'} of these" rule.`),
+      el('div', { class: 'row' }, el('button', { onclick: () => {
+        GROUPS().push({ name: '', codes: [], electives: [] }); markDirty(); renderGroups();
+        const first = groupSection.querySelector('tbody tr:last-child input'); if (first) first.focus();
+      } }, icon('plus'), `Add a ${item}`)));
+    checkGroups();
+  }
+  cs._renderGroups = () => { renderGroups(); renderCourses(); };
+  renderGroups();
+
+  /* GER lists (step C of the Courses tab). A list is a code, a name, credits and its classes: course numbers separated
+     by commas, each one a row of the course list above, where the GER column shows the same. A number that is not in
+     the course list gets a red border, as in the groups' step. */
   const classes = n => `${n} ${n === 1 ? 'class' : 'classes'}`;
   // The course list narrowed to one GER list.
   function showList(code) {
@@ -2125,19 +2318,16 @@ function setupEditor() {
   }
   function gerRow(g) {
     g.courses = g.courses || [];
-    const count = el('span'), show = el('button', { class: 'link', title: 'Show these classes in the course list above', onclick: () => showList(g.code) }, 'Show');
-    const charts = el('td', { class: 'ger-charts' });
-    const imp = el('button', { onclick: () => openImport(g.code) }, icon('upload'), 'Import classes');
-    // Updates the row without rebuilding it, so typing and tabbing along it are not interrupted.
-    const refresh = () => {
-      const n = g.courses.length, all = Object.keys(DATA.catalogs).length;
-      const on = g.code ? Object.values(DATA.catalogs).filter(cat => cat.boxes.some(b => b.ger === g.code)).length : 0;
-      count.textContent = !g.code ? 'Give the list a code first' : n ? classes(n) : 'No classes yet';
-      show.hidden = !n || !g.code; imp.disabled = !g.code;
-      charts.textContent = !g.code ? '' : on ? `${on} of ${all}` : 'Not on a chart yet';
-      charts.title = on || !g.code ? '' : `On the Flowcharts tab, select a box and set its Type to ${RU().gerLabel} box.`;
-      charts.classList.toggle('warn', !!g.code && !on);
+    const classesIn = el('input', { type: 'text', value: g.courses.join(', '), spellcheck: 'false', autocomplete: 'off',
+      placeholder: 'Course numbers, such as PHIL A201, ENGL A121', 'aria-label': `Classes of the ${g.name || g.code || 'new'} list`,
+      oninput: () => { g.courses = parsePrereqs(classesIn.value); check(); markDirty(); update(); },
+      // Leaving the field tidies the numbers (phil201 -> PHIL A201); the GER column of the course list follows.
+      onchange: () => { classesIn.value = g.courses.join(', '); renderCourses(); } });
+    const check = () => {
+      const bad = g.courses.filter(x => !DATA.courses[x] && !DATA.courses[canon(x)]);
+      classesIn.classList.toggle('pre-bad', bad.length > 0); classesIn.title = bad.map(x => `${x} is not in the course list.`).join(' ');
     };
+    check();
     const codeIn = el('input', { type: 'text', class: 'ger-code', value: g.code || '', maxlength: 6, placeholder: 'HU', 'aria-label': 'Code', spellcheck: 'false', autocomplete: 'off', onchange: () => {
       // Letters only: a number after the code is how older plans wrote it (HU1), and still means this list.
       const v = codeIn.value.toUpperCase().replace(/[^A-Z]/g, ''), old = g.code || '';
@@ -2151,21 +2341,20 @@ function setupEditor() {
       // Boxes on the charts point at a list by its code, so they follow the new one.
       if (old) for (const cat of Object.values(DATA.catalogs)) for (const b of cat.boxes) if (b.ger === old) b.ger = v;
       if (F.ger === old && old) F.ger = v;
-      markDirty(); refresh(); renderCourses(); update();
+      markDirty(); renderCourses(); update();
     } });
     const nameIn = el('input', { type: 'text', value: g.name || '', placeholder: 'Humanities', 'aria-label': 'Name', autocomplete: 'off', oninput: () => { g.name = nameIn.value; markDirty(); update(); } });
     const crIn = el('input', { type: 'number', class: 'ger-cr', min: 0, step: 1, value: gerCredits(g), 'aria-label': 'Credits', oninput: () => { g.credits = Number(crIn.value) || 0; markDirty(); update(); } });
-    refresh();
-    return el('tr', null, el('td', null, codeIn), el('td', null, nameIn), el('td', null, crIn), el('td', { class: 'ger-count' }, count, show), charts,
-      el('td', { class: 'ger-act' }, imp, el('button', { class: 'icon-btn del', title: 'Delete this list', 'aria-label': `Delete the ${g.name || g.code || 'new'} list`, onclick: () => deleteGer(g) }, icon('trash'))));
+    return el('tr', null, el('td', null, codeIn), el('td', null, nameIn), el('td', null, crIn), el('td', null, classesIn),
+      el('td', { class: 'ger-act' }, el('button', { class: 'icon-btn del', title: 'Delete this list', 'aria-label': `Delete the ${g.name || g.code || 'new'} list`, onclick: () => deleteGer(g) }, icon('trash'))));
   }
   function renderGers() {
     const L = RU().gerLabel;
     gerJump.textContent = `${L} lists`; gerTh.textContent = L;
     gerSection.replaceChildren(
-      step('B', `${L} lists`, `One row for each kind of ${L} box on the flow chart: the code students type (HU), a name, and the credits a plan counts while it holds only the code. A list's classes are rows of the course list above, marked in its ${L} column. Click Show to see them there, type a list's code in a course's ${L} cell to put the course on it, or import a file of classes. A class can be on more than one list. To put a list on a chart, select a box on the Flowcharts tab and set its Type to ${L} box. A ${L} box that names one course, such as WRTG A111, needs no list: tick "This course is a ${L} course" in its box settings.`),
+      step('C', `${L} lists`, `One row for each kind of ${L} box on the flow chart: the code students type (HU), a name, the credits a plan counts while it holds only the code, and its classes, separated by commas. The ${L} column of the course list shows the same, and a class can be on more than one list. A red border marks a class that is not in the course list. To bring in many classes, use Import from a file and choose the list under Options. To put a list on a chart, select a box on the Flowcharts tab and set its Type to ${L} box. A ${L} box that names one course, such as WRTG A111, needs no list: tick "This course is a ${L} course" in its box settings.`),
       DATA.gers.length ? el('table', { class: 'disc-table ger-table' }, el('thead', null, el('tr', null, el('th', null, 'Code'), el('th', null, 'Name'),
-          el('th', { title: 'Credits counted while a student has only the code in their plan, before choosing a class' }, 'Credits'), el('th', null, 'Classes'), el('th', null, 'On flow charts'), el('th'))),
+          el('th', { class: 'num', title: 'Credits counted while a student has only the code in their plan, before choosing a class' }, 'Credits'), el('th', null, 'Classes'), el('th'))),
           el('tbody', null, DATA.gers.map(gerRow)))
         : el('p', { class: 'note' }, `No lists yet. Add one for each kind of ${L} box on your flow chart.`),
       el('div', { class: 'row' }, el('button', { onclick: () => {
@@ -2176,16 +2365,20 @@ function setupEditor() {
   }
   renderGers();
 
-  /* Import: courses from a CSV file, an Excel workbook or pasted rows. The file is read here in the page; each row
-     is checked against the course list and shown before anything changes. preset: a GER list to put the courses on. */
+  /* Import: courses from a CSV file, an Excel workbook or pasted rows, in two steps. Step 1 is the file and what
+     each of its columns holds. Step 2 is the options and the check, where every course is listed with what will
+     happen to it before anything changes. preset: a GER list to put the courses on. */
   async function openImport(preset) {
     const L = RU().gerLabel;
-    const FIELD = { code: 'Course number', dept: 'Subject, if separate', name: 'Name', credits: 'Credits', terms: 'Terms', prereqs: 'Prerequisites', gers: `${L} lists`, te: 'On elective list' };
-    const st = { name: '', sheets: [], sheet: 0, rows: [], header: false, cols: {}, list: GERS().some(g => g.code === preset) ? preset : '', prune: false, replace: false, terms: ['F', 'S'], only: false, omit: new Set(), plan: null };
-    let goBtn = null;
+    const FIELD = { code: 'Course number', dept: 'Subject, if separate', name: 'Name', credits: 'Credits', terms: 'Terms', prereqs: 'Prerequisites', gers: `${L} lists`, te: cap(electiveOne()) };
+    const st = { step: 1, name: '', sheets: [], sheet: 0, rows: [], header: false, cols: {}, list: GERS().some(g => g.code === preset) ? preset : '', prune: false, replace: false, terms: ['F', 'S'], show: 'all', omit: new Set(), plan: null };
+    const btn = {};   // the dialog's buttons: back, next, go
     const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
+    // Step 2 opens once there are rows and it is known which column holds the course number.
+    const ready = () => st.rows.length > 0 && st.cols.code != null;
+    const titleOf = () => { const g = GERS().find(x => x.code === st.list); return g ? `Import classes into ${g.name || g.code}` : 'Import courses'; };
 
-    /* 1. The file */
+    /* Step 1: the file */
     const fileIn = el('input', { type: 'file', accept: '.csv,.tsv,.txt,.xlsx', hidden: true, onchange: () => { if (fileIn.files[0]) load(fileIn.files[0]); fileIn.value = ''; } });
     const choose = el('button', { class: 'primary', onclick: () => fileIn.click() }, icon('upload'), 'Choose a file');
     const fileNote = el('span', { class: 'note' });
@@ -2196,7 +2389,7 @@ function setupEditor() {
       oninput: () => { st.name = ''; st.sheets = [{ name: '', rows: rowsFromText(paste.value) }]; errBox.hidden = true; pickSheet(0); } });
     const pasteBtn = el('button', { class: 'link', onclick: () => { paste.hidden = !paste.hidden; if (!paste.hidden) paste.focus(); } }, 'or paste the rows');
     async function load(file) {
-      errBox.hidden = true;
+      errBox.hidden = true; st.step = 1;   // a file dropped during step 2 starts again at its columns
       try {
         const t = await readTable(new Uint8Array(await file.arrayBuffer()));
         st.name = file.name; st.sheets = t.sheets; paste.hidden = true; paste.value = '';
@@ -2206,14 +2399,15 @@ function setupEditor() {
       } catch (e) {
         st.name = ''; st.sheets = []; st.rows = [];
         errBox.textContent = `${file.name}: ${e.message || 'this file could not be read.'}`; errBox.hidden = false;
-        renderAll();
+        render();
       }
     }
+    // Whether the first row holds column names is worked out from the file, along with a first guess at the columns.
     function pickSheet(i) {
-      st.sheet = i; st.rows = (st.sheets[i] || { rows: [] }).rows; st.omit.clear();
+      st.sheet = i; st.rows = (st.sheets[i] || { rows: [] }).rows; st.omit.clear(); st.show = 'all';
       const g = guessColumns(st.rows);
       st.header = g.header; st.cols = g.cols;
-      renderAll();
+      render();
     }
     const dataRows = () => { const first = st.rows.findIndex(r => r.some(Boolean)); return st.rows.filter((r, i) => r.some(Boolean) && !(st.header && i === first)); };
     function renderFile() {
@@ -2225,7 +2419,7 @@ function setupEditor() {
       sheetSel.value = st.sheet;
     }
 
-    /* 2. The columns */
+    /* Step 1: the columns */
     const colsBox = el('div');
     function renderCols(focusCol) {
       const width = Math.min(Math.max(0, ...st.rows.map(r => r.length)), 30);
@@ -2235,48 +2429,52 @@ function setupEditor() {
           // One column for each kind of value: choosing it here takes it away from the column that had it.
           for (const f in st.cols) if (st.cols[f] === i || f === sel.value) delete st.cols[f];
           if (sel.value) st.cols[sel.value] = i;
-          renderCols(i); renderCheck();
+          render(i);
         } }, el('option', { value: '' }, 'Not used'), IMPORT_FIELDS.map(f => el('option', { value: f }, FIELD[f])));
         sel.value = IMPORT_FIELDS.find(f => st.cols[f] === i) || '';
         sel.classList.toggle('used', !!sel.value);
         return sel;
       };
-      const head = el('input', { type: 'checkbox', checked: st.header, onchange: () => { st.header = head.checked; renderAll(); } });
       fill(colsBox,
         el('p', { class: 'imp-hint' }, 'Above each column, choose what it holds. Only the course number is needed.'),
         el('div', { class: 'imp-scroll' }, el('table', { class: 'imp-table imp-cols' },
           el('thead', null, el('tr', null, idx.map(i => el('th', null, pick(i)))),
             st.header ? el('tr', { class: 'imp-names' }, idx.map(i => el('th', null, st.rows[first][i] || ''))) : null),
-          el('tbody', null, dataRows().slice(0, 4).map(r => el('tr', null, idx.map(i => el('td', { title: r[i] || '' }, r[i] || ''))))))),
-        el('label', { class: 'imp-check' }, head, 'The first row holds column names'),
+          el('tbody', null, dataRows().slice(0, 8).map(r => el('tr', null, idx.map(i => el('td', { title: r[i] || '' }, r[i] || ''))))))),
         st.cols.code == null ? el('p', { class: 'imp-error' }, 'Choose the column that holds the course number.') : null);
       if (focusCol != null) colsBox.querySelectorAll('thead select')[focusCol].focus();
     }
 
-    /* 3. Options */
-    const listSel = el('select', { onchange: () => { st.list = listSel.value; if (!st.list) { st.prune = false; pruneIn.checked = false; } renderOpts(); renderCheck(); } },
+    /* Step 2: the options, each a labelled field */
+    const listSel = el('select', { id: 'imp-list', onchange: () => { st.list = listSel.value; if (!st.list) { st.prune = false; pruneIn.checked = false; } renderOpts(); renderCheck(); } },
       el('option', { value: '' }, 'No list'), GERS().map(g => el('option', { value: g.code }, `${g.code}: ${g.name || ''}`)));
     listSel.value = st.list;
     const pruneIn = el('input', { type: 'checkbox', onchange: () => { st.prune = pruneIn.checked; renderCheck(); } });
-    const pruneLab = el('label', { class: 'imp-check' }, pruneIn, el('span'));
-    const replSel = el('select', { onchange: () => { st.replace = replSel.value === 'file'; renderCheck(); } },
-      el('option', { value: 'keep' }, 'keeps the name, credits and terms it has'), el('option', { value: 'file' }, 'takes the name, credits and terms in the file'));
+    const pruneText = el('span');
+    const pruneRow = el('label', { class: 'imp-check imp-wide' }, pruneIn, pruneText);
+    const replSel = el('select', { id: 'imp-keep', onchange: () => { st.replace = replSel.value === 'file'; renderCheck(); } },
+      el('option', { value: 'keep' }, 'Keep the name, credits and terms they have'), el('option', { value: 'file' }, 'Take the name, credits and terms from the file'));
     const termIn = ['F', 'S', 'R'].map(t => el('label', { class: 'imp-check' }, el('input', { type: 'checkbox', checked: st.terms.includes(t),
       onchange: e => { st.terms = ['F', 'S', 'R'].filter(x => (x === t ? e.target.checked : st.terms.includes(x))); renderCheck(); } }), TERM_WORD[t]));
-    const listRow = el('div', { class: 'imp-opt' }, el('label', null, `Put every course on the ${L} list`, listSel), pruneLab);
-    const optBox = el('div', { class: 'imp-opts' }, listRow,
-      el('div', { class: 'imp-opt' }, el('label', null, 'A course that is already in the course list', replSel)),
-      el('div', { class: 'imp-opt' }, el('span', null, 'A new course runs in'), termIn, el('span', { class: 'note' }, 'when the file gives no terms for it')));
+    const field = (label, forId, ...kids) => el('div', { class: 'imp-field' }, el(forId ? 'label' : 'span', { class: 'imp-label', for: forId }, label), kids);
+    const listField = field(`Put every course on the ${L} list`, 'imp-list', listSel);
+    const termsLabel = 'New courses with no terms in the file run in';
+    const optBox = el('div', { class: 'imp-opts' }, listField,
+      field('Courses already in the course list', 'imp-keep', replSel),
+      field(termsLabel, null, el('div', { class: 'imp-terms', role: 'group', 'aria-label': termsLabel }, termIn)),
+      pruneRow);
     function renderOpts() {
-      listRow.hidden = !GERS().length;
-      pruneLab.hidden = !st.list;
       const g = GERS().find(x => x.code === st.list);
-      pruneLab.lastChild.textContent = g ? `Take the classes that are not in this file off the ${g.name || g.code} list` : '';
+      listField.hidden = !GERS().length; optBox.classList.toggle('two', !GERS().length);
+      pruneRow.hidden = !g;
+      pruneText.textContent = g ? `Take the classes that are not in this file off the ${g.name || g.code} list` : '';
+      title.textContent = titleOf();
     }
 
-    /* 4. The check: one line for each course in the file, with a checkbox to leave it out. A row that repeats a
-       course is a note on the row that is used, and rows without a course number are named under the counts. */
-    const checkBox = el('div');
+    /* Step 2: the check. One line for each course in the file, with a checkbox to leave it out. The counts above the
+       list are buttons: each one shows only its courses, and All shows every course again. A row that repeats a
+       course is a note on the row that is used, and rows without a course number are named under the list. */
+    const checkBox = el('div', { class: 'imp-fill' });
     const WHAT = { name: 'name', credits: 'credits', terms: 'terms', prereqs: 'prerequisites', te: 'place on the elective list' };
     const and = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
     const result = r => {
@@ -2284,78 +2482,100 @@ function setupEditor() {
       if (r.status === 'update') return [Object.keys(r.set).length ? `Changes its ${and(Object.keys(r.set).map(k => WHAT[k]))}` : '', r.add.length ? `Goes on ${and(r.add)}` : ''].filter(Boolean).join('. ');
       return 'Already in the course list, nothing to change';
     };
-    // focus: the checkbox that was just clicked (a row number, or 'all'). The list is drawn again, so it gets the focus back and the list stays where it was scrolled to.
-    function renderCheck(focus) {
-      const ready = st.rows.length > 0;
-      for (const s of [s2, s3, s4]) s.hidden = !ready;
-      if (!ready || st.cols.code == null) {
-        st.plan = null; checkBox.replaceChildren(el('p', { class: 'note' }, 'The rows are checked once the course number column is chosen.'));
-        goBtn.disabled = true; goBtn.textContent = 'Import'; return;
-      }
+    const SHOW = [['all', 'All', 'Show every course'], ['new', 'new', 'Show only the new courses'], ['update', 'changed', 'Show only the courses that change'],
+      ['same', 'already there', 'Show only the courses that are already in the course list'], ['omit', 'left out', 'Show only the courses you left out'],
+      ['notes', 'with notes', 'Show only the courses with a note to look at']];
+    // A course that is left out keeps its place under "new" or "changed", so unticking it does not take it out of view.
+    const shows = (r, f) => f === 'all' || (f === 'omit' ? !!r.omit : f === 'notes' ? r.notes.length > 0 : r.status === f);
+    // after: once the list is drawn again, { focus: a selector for the control that was used, keep: leave the list where it was scrolled to }.
+    function renderCheck(after) {
+      if (!ready()) { st.plan = null; fill(checkBox); return; }
       const p = st.plan = planImport(st.rows, { header: st.header, cols: st.cols, list: st.list, prune: st.prune, replace: st.replace, terms: st.terms, omit: [...st.omit] });
       const c = p.counts, lines = p.rows.filter(r => r.status === 'new' || r.status === 'update' || r.status === 'same');
-      const look = lines.filter(r => r.notes.length), blank = p.rows.filter(r => r.status === 'skip').map(r => r.n);
-      if (!look.length) st.only = false;
-      const chip = (n, text, cls) => (n ? el('span', { class: 'imp-chip ' + cls }, el('b', null, n), ' ' + text) : null);
-      const only = el('input', { type: 'checkbox', checked: st.only, onchange: () => { st.only = only.checked; renderCheck(); } });
-      const MAX = 300, all = st.only ? look : lines, shown = all.slice(0, MAX);
+      const blank = p.rows.filter(r => r.status === 'skip').map(r => r.n);
+      const count = f => lines.filter(r => shows(r, f)).length;
+      // The last course of a kind is gone from it (ticked again, say): back to all of them.
+      if (!count(st.show)) { st.show = 'all'; after = { focus: '.imp-chip[data-show="all"]' }; }
+      const MAX = 300, all = lines.filter(r => shows(r, st.show)), shown = all.slice(0, MAX);
       // A course that is already there with nothing to change has no checkbox: there is nothing to leave out.
       const boxed = shown.filter(r => r.status !== 'same');
       const pick = (r, on) => { if (on) st.omit.delete(r.n); else st.omit.add(r.n); };
       const every = el('input', { type: 'checkbox', 'data-n': 'all', checked: boxed.length > 0 && boxed.every(r => !r.omit), disabled: !boxed.length,
-        title: 'Tick or untick every course shown', 'aria-label': 'Import every course shown', onchange: () => { for (const r of boxed) pick(r, every.checked); renderCheck('all'); } });
+        title: 'Tick or untick every course shown', 'aria-label': 'Import every course shown', onchange: () => { for (const r of boxed) pick(r, every.checked); renderCheck({ focus: 'input[data-n="all"]', keep: true }); } });
       every.indeterminate = boxed.some(r => r.omit) && boxed.some(r => !r.omit);
       const g = GERS().find(x => x.code === p.list);
       const one = blank.length === 1, nums = blank.length > 8 ? [...blank.slice(0, 8), `${blank.length - 8} more`] : blank;
-      const was = checkBox.querySelector('.imp-scroll'), top = focus != null && was ? was.scrollTop : 0;
+      const was = checkBox.querySelector('.imp-scroll'), top = after && after.keep && was ? was.scrollTop : 0;
       fill(checkBox,
-        el('div', { class: 'imp-sum' }, chip(c.new, 'new', 'st-new'), chip(c.update, 'changed', 'st-update'), chip(c.same, 'already there', 'st-same'),
-          chip(c.omit, 'left out', 'st-omit'), chip(c.dup, 'repeated in the file', 'st-dup'), chip(c.skip, 'skipped', 'st-skip'), chip(p.off.length, `off the ${g ? g.name || g.code : ''} list`, 'st-dup'),
-          look.length ? el('label', { class: 'imp-check' }, only, `Show only the ${look.length} ${look.length === 1 ? 'row' : 'rows'} to look at`) : null),
-        blank.length ? el('p', { class: 'imp-hint' }, `Skipped: ${one ? 'row' : 'rows'} ${and(nums)} ${one ? 'has' : 'have'} no course number.`) : null,
-        p.off.length ? el('p', { class: 'imp-hint' }, `Come off the list: ${p.off.slice(0, 15).join(', ')}${p.off.length > 15 ? ` and ${p.off.length - 15} more` : ''}. They stay in the course list.`) : null,
-        lines.length ? el('p', { class: 'imp-hint' }, 'Untick a course to leave it out.') : null,
-        el('div', { class: 'imp-scroll tall' }, el('table', { class: 'imp-table imp-rows' },
+        el('div', { class: 'imp-sum', role: 'group', 'aria-label': 'Courses to show' }, SHOW.map(([f, text, tip]) => {
+          const n = count(f);
+          return n || f === 'all' ? el('button', { class: 'imp-chip st-' + f, 'data-show': f, 'aria-pressed': String(st.show === f), title: tip,
+            onclick: () => { st.show = f; renderCheck({ focus: `.imp-chip[data-show="${f}"]` }); } }, f === 'all' ? ['All ', el('b', null, n)] : [el('b', null, n), ' ' + text]) : null;
+        })),
+        p.off.length ? el('p', { class: 'imp-hint' }, `Come off the ${g ? g.name || g.code : ''} list: ${p.off.slice(0, 15).join(', ')}${p.off.length > 15 ? ` and ${p.off.length - 15} more` : ''}. They stay in the course list.`) : null,
+        lines.length ? el('div', { class: 'imp-scroll tall' }, el('table', { class: 'imp-table imp-rows' },
           el('thead', null, el('tr', null, el('th', { class: 'pick' }, every), el('th', { class: 'n' }, 'Row'), el('th', null, 'Course'), el('th', null, 'Name'), el('th', { class: 'n' }, 'Credits'), el('th', null, 'Terms'), el('th', null, L), el('th', null, 'What happens'))),
           el('tbody', null, shown.map(r => {
             const cur = DATA.courses[r.code] || {}, terms = 'terms' in r.set ? r.set.terms : courseTerms(cur);
             return el('tr', { class: 'st-' + r.status + (r.omit ? ' off' : '') },
               el('td', { class: 'pick' }, r.status === 'same' ? null : el('input', { type: 'checkbox', 'data-n': r.n, checked: !r.omit, 'aria-label': `Import ${r.code}`,
-                onchange: e => { pick(r, e.target.checked); renderCheck(r.n); } })),
+                onchange: e => { pick(r, e.target.checked); renderCheck({ focus: `input[data-n="${r.n}"]`, keep: true }); } })),
               el('td', { class: 'n' }, r.n), el('td', { class: 'code' }, r.code),
               el('td', null, 'name' in r.set ? r.set.name : cur.name || ''),
               el('td', { class: 'n' }, 'credits' in r.set ? r.set.credits : cur.credits),
               el('td', null, terms.length ? terms.map(t => TERM_WORD[t]).join(', ') : 'Not set'),
               el('td', null, [...gersOf(r.code), ...r.add].join(', ')),
               el('td', { class: 'what' }, el('span', { class: 'imp-st' }, r.omit ? 'Left out' : result(r)), r.notes.map(n => el('span', { class: 'imp-note' }, n))));
-          })))),
-        all.length > MAX ? el('p', { class: 'note' }, `The first ${MAX} of ${all.length} courses are shown. The rest are imported too.`) : null);
-      if (focus != null) {
-        checkBox.querySelector('.imp-scroll').scrollTop = top;
-        const again = checkBox.querySelector(`input[data-n="${focus}"]`);
-        if (again) again.focus({ preventScroll: true });
-      }
+          }))))
+          : el('p', { class: 'note' }, 'No course numbers were found in the column chosen for them. Go back and choose another column.'),
+        all.length > MAX ? el('p', { class: 'note imp-foot' }, `The first ${MAX} of ${all.length} courses are shown. The rest are imported too.`) : null,
+        blank.length ? el('p', { class: 'note imp-foot' }, `${one ? 'Row' : 'Rows'} ${and(nums)} ${one ? 'has' : 'have'} no course number, so ${one ? 'it is' : 'they are'} not imported.`) : null);
+      const list = checkBox.querySelector('.imp-scroll');
+      if (list && top) list.scrollTop = top;
+      const again = after && after.focus && checkBox.querySelector(after.focus);
+      if (again) again.focus({ preventScroll: true });
       const n = c.new + c.update;
-      goBtn.disabled = !n && !p.off.length;
-      goBtn.textContent = n ? `Import ${n} ${n === 1 ? 'course' : 'courses'}` : p.off.length ? 'Update the list' : 'Nothing to import';
+      btn.go.disabled = !n && !p.off.length;
+      btn.go.textContent = n ? `Import ${n} ${n === 1 ? 'course' : 'courses'}` : p.off.length ? 'Update the list' : 'Nothing to import';
     }
-    function renderAll() { renderFile(); renderCols(); renderOpts(); renderCheck(); }
 
-    const s2 = el('section', { class: 'imp-step' }, el('h3', null, '2. Columns'), colsBox);
-    const s3 = el('section', { class: 'imp-step' }, el('h3', null, '3. Options'), optBox);
-    const s4 = el('section', { class: 'imp-step' }, el('h3', null, '4. Check'), checkBox);
-    const wrap = el('div', { class: 'imp' },
-      el('section', { class: 'imp-step' }, el('h3', null, '1. File'), el('div', { class: 'imp-file' }, choose, fileIn, fileNote, sheetSel, pasteBtn), paste, errBox),
-      s2, s3, s4);
-    const list = GERS().find(g => g.code === st.list);
-    const done = dialog({ title: list ? `Import classes into ${list.name || list.code}` : 'Import courses', cls: 'import', keep: true, focus: choose, body: [wrap],
-      buttons: [{ label: 'Cancel', value: false }, { label: 'Import', value: true, primary: true, ref: b => { goBtn = b; } }] });
+    /* The two steps */
+    const tab = (n, text) => el('button', { class: 'imp-tab', onclick: () => go(n) }, el('b', null, n), text);
+    const tabs = [tab(1, 'File and columns'), tab(2, 'Options and check')];
+    const colsStep = el('section', { class: 'imp-step' }, el('h3', null, 'Columns'), colsBox);
+    const page1 = el('div', { class: 'imp-page' },
+      el('section', { class: 'imp-step' }, el('h3', null, 'File'), el('div', { class: 'imp-file' }, choose, fileIn, fileNote, sheetSel, pasteBtn), paste, errBox), colsStep);
+    const page2 = el('div', { class: 'imp-page' },
+      el('section', { class: 'imp-step' }, el('h3', null, 'Options'), optBox),
+      el('section', { class: 'imp-step grow' }, el('h3', null, 'Check'), checkBox));
+    const steps = el('div', { class: 'imp-steps' }, tabs[0], el('i'), tabs[1]);
+    const wrap = el('div', { class: 'imp' }, page1, page2);
+    // focusCol: the column whose choice was just changed, which keeps the focus.
+    function render(focusCol) {
+      const ok = ready(), two = st.step === 2 && ok;
+      st.step = two ? 2 : 1;
+      page1.hidden = two; page2.hidden = !two;
+      tabs.forEach((t, i) => { if (st.step === i + 1) t.setAttribute('aria-current', 'step'); else t.removeAttribute('aria-current'); });
+      tabs[1].disabled = !ok;
+      btn.back.hidden = !two; btn.next.hidden = two; btn.go.hidden = !two; btn.next.disabled = !ok;
+      if (two) { renderOpts(); renderCheck(); }
+      else { renderFile(); colsStep.hidden = !st.rows.length; renderCols(focusCol); }
+    }
+    // The focus goes to the step's name, not to Import: a second press of Enter must not import unseen.
+    function go(n) { st.step = n; render(); tabs[st.step - 1].focus(); }
+
+    const done = dialog({ title: titleOf(), cls: 'import', keep: true, focus: choose, body: [wrap],
+      buttons: [{ label: 'Back', cls: 'left', action: () => go(1), ref: b => { btn.back = b; } }, { label: 'Cancel', value: false },
+        { label: 'Next', primary: true, action: () => go(2), ref: b => { btn.next = b; } }, { label: 'Import', primary: true, value: true, ref: b => { btn.go = b; } }] });
     // The file can be dropped anywhere on the dialog.
-    const box = wrap.closest('.modal');
+    const box = wrap.closest('.modal'), title = box.querySelector('h2');
+    // The two steps sit on the title's line, so they take no room of their own above the step.
+    const head = el('div', { class: 'imp-head' });
+    title.before(head); head.append(title, steps);
     box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('drop'); });
     box.addEventListener('dragleave', () => box.classList.remove('drop'));
     box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('drop'); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
-    renderAll();
+    render();
     if (!(await done) || !st.plan) return;
     const p = st.plan, c = p.counts;
     applyImport(p);
@@ -2426,10 +2646,10 @@ function setupEditor() {
   document.addEventListener('keydown', onEdKey);
   if (window.ResizeObserver) new ResizeObserver(sizeEd).observe(edStage);
 }
-// "GER SS (2)": the list a GER box takes its classes from, and its place in line when a chart has several.
-function gerBoxLabel(cat, b) {
-  if (!b.ger) return `${RU().gerLabel} box (no list chosen)`;
-  return `${RU().gerLabel} ${b.ger}` + (cat.boxes.filter(x => x.ger === b.ger).length > 1 ? ` (${b.slot || 1})` : '');
+// "TE box 2", "GER SS box 2": a box that fills in order, with its number when the chart has more than one of its kind.
+function fillBoxLabel(cat, b) {
+  if (!b.te && !b.ger) return `${RU().gerLabel} box (no list chosen)`;
+  return (b.te ? `${RU().electiveShort} box` : `${RU().gerLabel} ${b.ger} box`) + (fillKin(cat, b).length ? ` ${fillOrder(b)}` : '');
 }
 function sizeEd() {
   const cat = DATA.catalogs[edCat];
@@ -2444,12 +2664,12 @@ function renderEditorStage() {
   if (!cat) {
     // No catalog years yet (the blank base editor): only the Add catalog year button is useful.
     edImg.removeAttribute('src');
-    renderBoxPanel(); renderDiscPanel(); renderYearPanel();
+    renderBoxPanel(); renderYearPanel();
     return;
   }
   if (edImg.getAttribute('src') !== cat.image) edImg.src = cat.image;
   cat.boxes.forEach((b, i) => {
-    const lab = b.te ? `${RU().electiveShort} slot ${b.te}` : b.ger != null ? gerBoxLabel(cat, b) : (reqText(b.req || []) || '(empty)') + (b.gerCourse ? ` (${RU().gerLabel} course)` : '');
+    const lab = b.te || b.ger != null ? fillBoxLabel(cat, b) : (reqText(b.req || []) || '(empty)') + (b.gerCourse ? ` (${RU().gerLabel} course)` : '');
     const d = el('div', { class: 'ebox' + (b.te ? ' te' : b.ger != null || b.gerCourse ? ' ger' : '') + (i === edSel ? ' sel' : ''), 'data-i': i, title: lab,
       style: { left: (b.x / cat.width * 100) + '%', top: (b.y / cat.height * 100) + '%', width: (b.w / cat.width * 100) + '%', height: (b.h / cat.height * 100) + '%' } },
       el('span', { class: 'lbl' }, lab), el('span', { class: 'h', 'data-h': '1' }));
@@ -2457,7 +2677,7 @@ function renderEditorStage() {
   });
   sizeEd();
   applyBoxSearch(false);
-  renderBoxPanel(); renderDiscPanel(); renderYearPanel();
+  renderBoxPanel(); renderYearPanel();
 }
 function stagePoint(ev) {
   const cat = DATA.catalogs[edCat], r = edStage.getBoundingClientRect();
@@ -2516,34 +2736,39 @@ function renderBoxPanel() {
     return;
   }
   const L = RU().gerLabel;
+  // An elective box and a GER box work the same way: a box that joins others of its kind gets the next fill order.
   const kind = el('select', { onchange: () => {
     delete b.te; delete b.ger; delete b.slot;
-    if (kind.value !== 'course') delete b.gerCourse;
-    if (kind.value === 'te') { b.te = 1; delete b.req; }
-    else if (kind.value === 'ger') { b.ger = (GERS()[0] || {}).code || ''; delete b.req; }
-    else b.req = b.req || [];
+    if (kind.value === 'course') b.req = b.req || [];
+    else { delete b.gerCourse; delete b.req; }
+    if (kind.value === 'te') b.te = 1;
+    if (kind.value === 'ger') b.ger = (GERS()[0] || {}).code || '';
+    if (kind.value !== 'course') setFillOrder(b, nextFillOrder(cat, b));
     markDirty(); renderEditorStage(); update(); } },
-    el('option', { value: 'course' }, 'Course box'), el('option', { value: 'ger' }, `${L} box (any class on a ${L} list)`), el('option', { value: 'te' }, 'Elective slot (' + RU().electiveLabel + ')'));
+    el('option', { value: 'course' }, 'Course box'), el('option', { value: 'ger' }, `${L} box (any class on a ${L} list)`), el('option', { value: 'te' }, `Elective box (any ${electiveOne()})`));
   kind.value = b.te ? 'te' : b.ger != null ? 'ger' : 'course';
-  const slot = el('input', { type: 'number', min: 1, max: 9, value: b.te || 1, oninput: () => { b.te = Number(slot.value) || 1; markDirty(); update(); renderEditorStage(); } });
   const req = el('input', { type: 'text', value: reqText(b.req || []), oninput: () => { b.req = parseReq(req.value); markDirty(); update(); }, onchange: () => renderEditorStage() });
   const names = (b.req || []).flat().map(c => { const k = course(normCode(c)); return `${c}${k ? ': ' + k.name : ' (not in course list)'}`; });
+  // Fill order, in the same words for both kinds. It is there once the chart has more than one box of the kind.
+  const fillField = (boxes, one) => {
+    const kin = fillKin(cat, b);
+    if (!kin.length) return [];
+    const order = el('input', { type: 'number', min: 1, max: 99, value: fillOrder(b), oninput: () => { setFillOrder(b, order.value); markDirty(); update(); }, onchange: () => renderEditorStage() });
+    return [el('label', null, 'Fill order'), order, el('p', { class: 'hint' }, `This chart has ${kin.length + 1} ${boxes}. Box 1 gets the student's earliest ${one}, box 2 the next.`
+      + (kin.some(x => fillOrder(x) === fillOrder(b)) ? ' Another box has the same number: the one higher on the chart fills first.' : ''))];
+  };
   boxPanel.append(el('h3', null, 'Box settings'), el('label', null, 'Type'), kind);
-  if (b.te) boxPanel.append(el('label', null, 'Slot number'), slot, el('p', { class: 'hint' }, `Slot 1 gets the first ${electiveOne()} in term order, slot 2 the next.`));
+  if (b.te) boxPanel.append(...fillField('elective boxes', electiveOne()));
   else if (b.ger != null) {
     const g = GERS().find(x => x.code === b.ger);
-    const pick = el('select', { onchange: () => { b.ger = pick.value; delete b.slot; markDirty(); renderEditorStage(); update(); } },
+    const pick = el('select', { onchange: () => { b.ger = pick.value; delete b.slot; setFillOrder(b, nextFillOrder(cat, b)); markDirty(); renderEditorStage(); update(); } },
       el('option', { value: '' }, 'Choose a list'), GERS().map(x => el('option', { value: x.code }, `${x.code}: ${x.name || ''}`)));
     pick.value = g ? g.code : '';
     boxPanel.append(el('label', null, `${L} list`), pick,
       el('p', { class: 'hint' }, g ? `${(g.courses || []).length > 1 ? `Any of the ${g.courses.length} classes on the ${g.name || g.code} list fills this box.` : (g.courses || []).length ? `The class on the ${g.name || g.code} list fills this box.` : `The ${g.name || g.code} list has no classes yet.`} ${g.code} typed on its own fills it too, for a class that is not chosen yet.`
         : GERS().length ? 'Choose the list this box takes its classes from.' : `There are no lists yet. Make one on the Courses tab first.`),
       el('button', { class: 'link', onclick: () => { showSheet('courses'); document.getElementById('step-ger').scrollIntoView({ block: 'start' }); } }, `Edit the ${L} lists on the Courses tab`));
-    // Only when the chart has more than one box for this list (two Social Science boxes, say).
-    if (g && cat.boxes.filter(x => x.ger === g.code).length > 1) {
-      const order = el('input', { type: 'number', min: 1, max: 9, value: b.slot || 1, oninput: () => { const n = Number(order.value) || 1; if (n > 1) b.slot = n; else delete b.slot; markDirty(); update(); }, onchange: () => renderEditorStage() });
-      boxPanel.append(el('label', null, 'Fill order'), order, el('p', { class: 'hint' }, `This chart has more than one ${g.code} box. Box 1 gets the student's earliest ${g.code} class, box 2 the next.`));
-    }
+    if (g) boxPanel.append(...fillField(`${g.code} boxes`, `${g.code} class`));
   }
   else {
     const isGer = el('input', { type: 'checkbox', checked: !!b.gerCourse, onchange: () => { if (isGer.checked) b.gerCourse = true; else delete b.gerCourse; markDirty(); renderEditorStage(); update(); } });
@@ -2555,22 +2780,12 @@ function renderBoxPanel() {
   }
   boxPanel.append(el('p', { class: 'hint' }, `Position x ${b.x}, y ${b.y} · size ${b.w} × ${b.h} px`),
     el('div', { class: 'row' },
-      el('button', { onclick: () => { cat.boxes.push(Object.assign(JSON.parse(JSON.stringify(b)), { x: b.x + 12, y: b.y + 12 })); edSel = cat.boxes.length - 1; markDirty(); renderEditorStage(); } }, 'Duplicate'),
+      el('button', { onclick: () => {
+        const copy = Object.assign(JSON.parse(JSON.stringify(b)), { x: b.x + 12, y: b.y + 12 });
+        cat.boxes.push(copy);
+        if (copy.te || copy.ger != null) setFillOrder(copy, nextFillOrder(cat, copy));
+        edSel = cat.boxes.length - 1; markDirty(); renderEditorStage(); update(); } }, 'Duplicate'),
       el('button', { class: 'quiet', onclick: () => { cat.boxes.splice(edSel, 1); edSel = -1; markDirty(); renderEditorStage(); update(); } }, 'Delete box')));
-}
-function renderDiscPanel() {
-  discCard.innerHTML = '';
-  const cat = DATA.catalogs[edCat]; if (!cat) return;
-  cat.disciplines = cat.disciplines || [];
-  const tbl = el('table', { class: 'disc-table' }, el('tr', null, el('th', null, 'Discipline'), el('th', null, 'Course numbers (comma separated)'), el('th', null, '')));
-  cat.disciplines.forEach((d, i) => {
-    tbl.append(el('tr', null,
-      el('td', null, el('input', { type: 'text', value: d.name, oninput: e => { d.name = e.target.value; markDirty(); update(); } })),
-      el('td', null, el('input', { type: 'text', value: d.codes.join(', '), oninput: e => { d.codes = e.target.value.split(',').map(normCode).filter(Boolean); markDirty(); update(); } })),
-      el('td', null, el('button', { class: 'icon-btn del', title: `Remove ${d.name}`, 'aria-label': `Remove ${d.name}`, onclick: () => { cat.disciplines.splice(i, 1); markDirty(); renderDiscPanel(); update(); } }, icon('trash')))));
-  });
-  discCard.append(tbl, el('div', { class: 'row' }, el('button', { onclick: () => { cat.disciplines.push({ name: 'New discipline', codes: [] }); markDirty(); renderDiscPanel(); } }, '+ Add discipline'),
-    el('span', { class: 'note' }, `For the ${cat.label} catalog.`)));
 }
 function readImage(file, cb) {
   const rd = new FileReader();
@@ -2589,7 +2804,7 @@ async function addYearDialog() {
     el('label', { class: 'dlg-label' }, 'Label shown to students'), label,
     el('label', { class: 'dlg-label' }, 'Flow chart image (PNG or JPG)'), img,
     el('label', { class: 'dlg-label' }, 'Copy boxes from'), from,
-    el('p', { class: 'hint' }, 'Copied boxes are scaled to the new image. Move any that shifted in step 3.')],
+    el('p', { class: 'hint' }, 'Copied boxes are scaled to the new image. Move any that shifted in step 2.')],
     buttons: [{ label: 'Cancel', value: false }, { label: 'Add year', value: true, primary: true }] });
   if (!ok) return;
   const k = key.value.trim();
@@ -2599,13 +2814,12 @@ async function addYearDialog() {
   readImage(img.files[0], (src, w, h) => {
     const src0 = DATA.catalogs[from.value];
     const boxes = src0 ? JSON.parse(JSON.stringify(src0.boxes)).map(b => { const sx = w / src0.width, sy = h / src0.height; return Object.assign(b, { x: Math.round(b.x * sx), y: Math.round(b.y * sy), w: Math.round(b.w * sx), h: Math.round(b.h * sy) }); }) : [];
-    DATA.catalogs[k] = { label: label.value.trim() || k, startYear: 2000 + Number(k.slice(0, 2)), image: src, width: w, height: h, boxes,
-      disciplines: JSON.parse(JSON.stringify(((src0 || DATA.catalogs[edCat]) || {}).disciplines || [])) };
+    DATA.catalogs[k] = { label: label.value.trim() || k, startYear: 2000 + Number(k.slice(0, 2)), image: src, width: w, height: h, boxes };
     // The first catalog year in a new degree becomes the default, and the open plan uses it.
     if (!DATA.catalogs[DATA.defaultCatalog]) DATA.defaultCatalog = k;
     if (!DATA.catalogs[plan.catalog]) { plan.catalog = k; plan.startYear = DATA.catalogs[k].startYear; }
     edCat = k; edSel = -1; markDirty(); renderHeader(); renderEditorStage(); renderChart(); update();
-    banner(`Added catalog year ${DATA.catalogs[k].label}. Check the disciplines and move the boxes to match the new chart.`);
+    banner(`Added catalog year ${DATA.catalogs[k].label}. Move the boxes to match the new chart.`);
   });
 }
 function renderYearPanel() {
@@ -2665,6 +2879,8 @@ document.addEventListener('keydown', e => {
 rebuildCanon();
 if (EDITOR) {
   setupEditor();
+  // An older file whose catalog years had different groups, or electives in a group that is gone: say what was done.
+  if (GROUP_NOTE) { markDirty(); dialog({ icon: 'info', title: `${RU().groupLabel}: one list for every catalog year`, body: esc(GROUP_NOTE) }); }
   document.body.append(tabsBar);
   document.body.classList.add('has-tabs');
   tabsBar.append(el('span', { class: 'spacer' }), el('span', { class: 'mode' }, 'Editor copy · not for students'));

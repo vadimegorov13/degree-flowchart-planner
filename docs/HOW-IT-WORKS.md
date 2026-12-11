@@ -26,9 +26,9 @@ To save, the app rebuilds the page from those blocks plus its own source text, t
 3. **Duplicates:** if a course appears more than once, only the latest occurrence counts, and a warning is shown.
 4. **Course boxes:** each box has a list of alternatives, and each alternative is a list of courses that must all be present (one strip each). The alternative with the most matched courses wins.
 5. **Pick-N groups:** for each group, the earliest matched course counts. A second course in the same group goes to the elective pool. If more than N groups are covered, the latest-scheduled group goes to the pool. Those boxes get an elective tag.
-6. **GER boxes:** each list in `gers` fills the boxes that name it, in term order (a box's `slot` sets its place when a chart has several). A box takes a class on the list, or the list's code typed as a placeholder: `HU`, or the older `HU1`. A class that already covers a course box stays there. A class on two lists fills a box of each, and its credits count once. Classes beyond the boxes go on to the next steps. A course box with `gerCourse` (a GER course the chart names, such as WRTG A111) is covered in step 3 like any course box; it is then reported with the GER boxes as `gerCourses`, and counts once every course in the box is scheduled.
-7. **Elective slots:** the pool is made of overflow from step 5, courses on the elective list, placeholder codes `TE1` and `TE2`, and unlisted upper-level courses from the configured departments (with a warning). It is sorted by term and fills slot 1, then slot 2, and so on. Anything left over is listed as extra.
-8. **Special rules:** rules a degree switches on in `specialRules`. `teSubstitution` (UAA BSCE footnote 3): if the student is one group short and N electives with enough credits share a group (from overflow, or the course's `disc`), the first N−1 fill the elective slots and the last replaces the missing group course.
+6. **GER boxes:** each list in `gers` fills the boxes that name it, in term order (a box's `slot` is its fill order when a chart has several). A box takes a class on the list, or the list's code typed as a placeholder: `HU`, or the older `HU1`. A class that already covers a course box stays there. A class on two lists fills a box of each, and its credits count once. Classes beyond the boxes go on to the next steps. A course box with `gerCourse` (a GER course the chart names, such as WRTG A111) is covered in step 3 like any course box; it is then reported with the GER boxes as `gerCourses`, and counts once every course in the box is scheduled.
+7. **Elective boxes:** the pool is made of overflow from step 5, courses on the elective list, placeholder codes `TE1` and `TE2`, and unlisted upper-level courses from the configured departments (with a warning). It is sorted by term and fills the elective boxes by fill order (`te`): box 1, then box 2, and so on. Anything left over is listed as extra. Elective boxes and GER boxes are ordered by the same rule: fill order first, then from the top of the chart down, then left to right.
+8. **Special rules:** rules a degree switches on in `specialRules`. `teSubstitution` (UAA BSCE footnote 3): if the student is one group short and N electives with enough credits share a group (from overflow, or the group's `electives`), the first N−1 fill the elective boxes and the last replaces the missing group course.
 9. **Not on chart:** remaining courses are listed in the summary.
 
 Each warning has a `kind`, `error` (wrong term, missing prerequisite, unknown course), `warn` (duplicate, unapproved or extra elective) or `info` (a note), and usually `at`, the plan row it is about. Errors and warnings show in a callout above the summary; clicking one jumps to its row.
@@ -44,6 +44,8 @@ The editor's **Import from a file** reads a CSV file, an Excel workbook or paste
 - `planImport(rows, options)` checks every row against the course list and returns what importing would do, without doing it: `new`, `update`, `same` (already there, nothing to change), `dup` (repeated in the file) or `skip` (no course number), with notes on anything to look at. `options.omit` lists the rows the person unticked in the Check step; they keep their status and are marked `omit`.
 - `applyImport(plan)` carries it out, leaving out the rows marked `omit`.
 
+**Export to a file** goes the other way: `coursesCsv()` writes the whole course list as CSV (UTF-8 with a byte order mark, for Excel), with the column names of the course list and the terms in one cell, so `guessColumns()` maps every column when the file is imported again. Re-importing adds and changes but never removes (see `planImport`).
+
 These functions do not touch the page, so the tests cover them. `tests/fixtures/` holds the two workbooks they read.
 
 ## Data format
@@ -53,7 +55,7 @@ These functions do not touch the page, so the tests cover them. `tests/fixtures/
 ```jsonc
 {
   "schema": 1,
-  "toolVersion": "7.2",
+  "toolVersion": "7.3",
   "updated": "2026-11-30",
   "program": {
     "university": "UNIVERSITY OF ALASKA ANCHORAGE",
@@ -76,12 +78,15 @@ These functions do not touch the page, so the tests cover them. `tests/fixtures/
   "courses": {
     "CE A432": { "name": "Steel Design", "terms": ["F"], "credits": 3, "prereqs": ["CE A431"] },
     "CE A403": { "name": "Arctic Engineering", "terms": ["S", "R"], "credits": 3 },
-    "CE A454": { "name": "Timber Design", "terms": ["F"], "credits": 3, "te": true, "disc": "Structural" },
+    "CE A454": { "name": "Timber Design", "terms": ["F"], "credits": 3, "te": true },
     "PHIL A201": { "name": "Introduction to Philosophy", "terms": ["F", "S"], "credits": 3 }
   },
   "gers": [                                         // shared by every catalog year
     { "code": "HU", "name": "Humanities", "credits": 3, "courses": ["PHIL A201", "ENGL A121"] },
     { "code": "SS", "name": "Social Sciences", "credits": 3, "courses": ["PSY A111"] }
+  ],
+  "disciplines": [                                  // the pick-N groups, shared by every catalog year
+    { "name": "Structural", "codes": ["CE A432", "CE A433"], "electives": ["CE A451", "CE A454"] }
   ],
   "catalogs": {
     "2627": {
@@ -89,7 +94,6 @@ These functions do not touch the page, so the tests cover them. `tests/fixtures/
       "startYear": 2026,                              // default first Fall
       "image": "charts/2627.jpg",                    // PNG or JPG, or a data: URL
       "width": 1221, "height": 1582,                // image size in pixels
-      "disciplines": [ { "name": "Structural", "codes": ["CE A432", "CE A433"] } ],
       "boxes": [
         { "x": 450, "y": 240, "w": 56, "h": 40, "req": [["CE A150"]] },
         { "x": 300, "y": 250, "w": 70, "h": 50, "req": [["CHEM A105", "CHEM A105L"]], "gerCourse": true },
@@ -107,12 +111,13 @@ These functions do not touch the page, so the tests cover them. `tests/fixtures/
 
 - `terms` lists the terms a course runs in: `F` Fall, `S` Spring, `R` Summer. An empty list turns the check off. Files from before 7.2 used `offered` (`"F"`, `"S"` or `""` for Fall and Spring); they convert when opened.
 - `prereqs` lists the courses that must be scheduled in an earlier term. Leave it out for no check.
-- `te` puts a course on the elective list; `disc` is its group, used by `teSubstitution`.
+- `te` puts a course on the elective list.
+- `disciplines` are the groups of the pick-N rule (`rules.groupLabel` names them). `codes` are a group's main courses, which count for it; each needs a box on the charts. `electives` are the electives in the group, used by `teSubstitution`. A course is in a group by its number, so renaming a group changes nothing else. Files from before 7.3 kept the groups in each catalog year and an elective's group in the course's `disc`; they convert when opened (if the years differ, the newest year's groups are kept, and the editor says so).
 - `req` is a list of alternatives, and each alternative is a list of courses that all belong in the box.
-- A box with `te: n` is elective slot *n*.
+- A box with `te: n` is an elective box, and *n* is its fill order.
 - `gers` holds the lists of classes that fill GER boxes. `code` is what students type; `credits` is what the plan counts while only the code is in it. Every class in `courses` also needs an entry in `courses` at the top level, for its name and credits.
 - `gerCourse` on a course box marks a GER requirement that names its course (the purple boxes with a course number on the UAA charts). The requirement summary counts those boxes with the GER boxes.
-- A box with `ger: "HU"` is filled by any class on the HU list. `slot` is only needed when a chart has more than one box for the same list: the lowest slot gets the earliest class.
+- A box with `ger: "HU"` is filled by any class on the HU list. `slot` is its fill order, only needed when a chart has more than one box for the same list: the lowest gets the earliest class.
 - A plan may hold the list's code alone, or the code and a number (`HU1`, `SS2`), as plans made before the lists did. Both mean a class that isn't chosen yet.
 - `x`, `y`, `w` and `h` are pixels in the chart image. Covers are drawn as percentages, so they scale at any zoom.
 
@@ -122,7 +127,7 @@ A saved plan's `dp-plan` block (and the older `.json` plan files) look like this
 
 ```json
 {
-  "kind": "degree-plan", "program": "BSCE", "schema": 1, "savedWith": "7.2", "savedAt": "2026-11-30T21:30:00Z",
+  "kind": "degree-plan", "program": "BSCE", "schema": 1, "savedWith": "7.3", "savedAt": "2026-11-30T21:30:00Z",
   "plan": {
     "name": "Ben Example", "id": "30000002", "advisor": "S. Hamel", "date": "2026-11-04",
     "catalog": "2425", "startYear": 2024, "showCovers": true,

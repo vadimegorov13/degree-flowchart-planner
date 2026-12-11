@@ -18,7 +18,7 @@ function load(data) {
   const document = { getElementById: id => (id in nodes ? { textContent: nodes[id] } : null) };
   const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   const fn = new Function('document', 'localStorage',
-    ENGINE + '\nrebuildCanon();\nreturn { compute, emptyPlan, setPlan: p => { plan = p; }, DATA, courseTerms, parseTerms, termsText, get parsePrereqs() { return parsePrereqs; }, get suggest() { return suggest; }, get gersOf() { return gersOf; }, get setCourseGers() { return setCourseGers; }, get parseGerCodes() { return parseGerCodes; }, get parseDelimited() { return parseDelimited; }, get rowsFromText() { return rowsFromText; }, get readTable() { return readTable; }, get guessColumns() { return guessColumns; }, get planImport() { return planImport; }, get applyImport() { return applyImport; } };');
+    ENGINE + '\nrebuildCanon();\nreturn { compute, emptyPlan, setPlan: p => { plan = p; }, DATA, courseTerms, parseTerms, termsText, get parsePrereqs() { return parsePrereqs; }, get suggest() { return suggest; }, get gersOf() { return gersOf; }, get setCourseGers() { return setCourseGers; }, get parseGerCodes() { return parseGerCodes; }, get parseDelimited() { return parseDelimited; }, get rowsFromText() { return rowsFromText; }, get readTable() { return readTable; }, get guessColumns() { return guessColumns; }, get planImport() { return planImport; }, get applyImport() { return applyImport; }, get fillOrder() { return fillOrder; }, get setFillOrder() { return setFillOrder; }, get nextFillOrder() { return nextFillOrder; }, get coursesCsv() { return coursesCsv; }, get groupProblems() { return groupProblems; }, get groupNameProblem() { return groupNameProblem; }, get electiveGroup() { return electiveGroup; }, get setElectiveGroup() { return setElectiveGroup; }, get GROUP_NOTE() { return GROUP_NOTE; } };');
   return fn(document, localStorage);
 }
 
@@ -606,4 +606,213 @@ test('import: the row that is used says which rows repeat it', () => {
   assert.match(row(p, 'HIST A101').notes.join(' '), /Row 7 repeats this course\./);
   const q = app.planImport([['HIST A101', 'Western Civilization I'], ['HIST A101', 'World History'], ['HIST A101', '']], { cols: { code: 0, name: 1 } });
   assert.deepEqual(row(q, 'HIST A101').notes, ['Row 2 repeats this course with a different name. This row is used.', 'Row 3 repeats this course.']);
+});
+
+// Elective boxes and GER boxes fill in order, by the same rules.
+const boxFill = (res, bi) => (res.result[bi] ? res.result[bi].segs[0].entry.code : 'open');
+
+test('import: "On elective list" is the elective list, not a GER list', () => {
+  assert.deepEqual(bsce.guessColumns([['Course', 'On elective list'], ['ME A101', 'yes']]), { header: true, cols: { code: 0, te: 1 } });
+  assert.deepEqual(bsce.guessColumns([['Course', 'GER', 'On elective list'], ['ME A101', 'HU', 'yes']]), { header: true, cols: { code: 0, gers: 1, te: 2 } });
+  // The program's own name for its electives, as the Courses tab and an exported file call the column.
+  const own = JSON.parse(JSON.stringify(BSCE)); own.rules.electiveLabel = 'Approved courses';
+  assert.deepEqual(load(own).guessColumns([['Course', 'Approved course'], ['ME A101', 'Yes']]), { header: true, cols: { code: 0, te: 1 } });
+});
+
+test('import: an old number that is a course of its own is not a repeat of its new number', () => {
+  const app = withGers({});
+  const p = app.planImport([['MATH A251', 'Calculus I'], ['MATH A251F', 'Calculus I']], { cols: { code: 0, name: 1 } });
+  assert.deepEqual(rowsOf(p), ['MATH A251 same', 'MATH A251F same']);
+  // A course the list has under a code that is not a course number (a placeholder) is read too.
+  assert.deepEqual(rowsOf(app.planImport([['TE1'], ['see your advisor']], { cols: { code: 0 } })), ['TE1 same', 'row 2 skip']);
+});
+
+/* ---------- Exporting the course list ---------- */
+const csvRows = app => app.parseDelimited(app.coursesCsv());
+
+test('export: one row per course, with the columns of the course list, for Excel', () => {
+  const csv = bsce.coursesCsv();
+  assert.ok(csv.startsWith('﻿'), 'a byte order mark, so Excel reads it as UTF-8');
+  assert.ok(csv.endsWith('\r\n'));
+  const rows = csvRows(bsce);
+  assert.deepEqual(rows[0], ['Course', 'Name', 'Prerequisites', 'Terms', 'Credits', 'GER', 'Technical elective', 'Discipline'], 'named as on the Courses tab');
+  assert.equal(rows.length - 1, Object.keys(bsce.DATA.courses).length, 'every course, whatever the filters');
+  const c = bsce.DATA.courses['CE A451'];
+  assert.deepEqual(rows.find(r => r[0] === 'CE A451'),
+    ['CE A451', c.name, (c.prereqs || []).join(', '), bsce.termsText(c.terms).replace(' and ', ', '), String(c.credits), '', 'Yes', 'Structural']);
+  const art = rows.find(r => r[0] === 'ART A160');
+  assert.deepEqual([art[5], art[6] || ''], ['FA', ''], 'the GER lists it is on; not an elective (empty cells at the end of a row are dropped on reading)');
+  // No GER lists and no substitution rule: no columns for them.
+  const plain = JSON.parse(JSON.stringify(BSCE));
+  plain.gers = []; delete plain.specialRules;
+  assert.deepEqual(csvRows(load(plain))[0], ['Course', 'Name', 'Prerequisites', 'Terms', 'Credits', 'Technical elective']);
+});
+
+test('export: commas, quotes and line breaks in a cell survive', () => {
+  const data = JSON.parse(JSON.stringify(BSCE));
+  data.courses = { 'ME A101': { name: 'Statics, "the basics"\nPart 1', credits: 3, terms: ['F', 'R'], prereqs: ['MATH A251', 'PHYS A211'] } };
+  const app = load(data);
+  assert.match(app.coursesCsv(), /"Statics, ""the basics""\nPart 1"/);
+  assert.deepEqual(csvRows(app)[1].slice(0, 5), ['ME A101', 'Statics, "the basics"\nPart 1', 'MATH A251, PHYS A211', 'Fall, Summer', '3']);
+});
+
+test('export: importing the file again changes nothing', () => {
+  const app = withGers({ HU: ['PHIL A201', 'ART A160'] });
+  const rows = csvRows(app), cols = app.guessColumns(rows);
+  assert.deepEqual(cols, { header: true, cols: { code: 0, name: 1, prereqs: 2, terms: 3, credits: 4, gers: 5, te: 6 } });
+  const p = app.planImport(rows, cols);
+  assert.deepEqual(p.counts, { new: 0, update: 0, same: rows.length - 1, dup: 0, skip: 0, omit: 0 }, rowsOf(p).filter(r => !/same$/.test(r)).join(', '));
+  assert.ok(p.rows.every(r => !r.notes.length), p.rows.filter(r => r.notes.length).map(r => `${r.code}: ${r.notes}`).join('\n'));
+});
+
+test('export: imported into an empty course list, the file brings back every course and its GER lists', () => {
+  const app = withGers({ HU: ['PHIL A201', 'ART A160'] });
+  const rows = csvRows(app);
+  const empty = JSON.parse(JSON.stringify(BSCE));
+  empty.courses = {}; empty.gers.forEach(g => { g.courses = []; });
+  const fresh = load(empty);
+  const p = fresh.planImport(rows, Object.assign(fresh.guessColumns(rows), { terms: [] }));
+  fresh.applyImport(p);
+  // Placeholders (TE1, CE A4XX) are not course numbers, so a file can't bring them into an empty list.
+  const placeholder = k => !/^[A-Z]{2,4} A\d{3}[A-Z]?$/.test(k);
+  assert.deepEqual(p.rows.filter(r => r.status === 'skip').map(r => rows[r.n - 1][0]).sort(), Object.keys(app.DATA.courses).filter(placeholder).sort());
+  const view = (a, k) => { const c = a.DATA.courses[k]; return { name: c.name, credits: c.credits, terms: c.terms, prereqs: c.prereqs || [], te: !!c.te, gers: a.gersOf(k) }; };
+  for (const k of Object.keys(app.DATA.courses).filter(k => !placeholder(k))) assert.deepEqual(view(fresh, k), view(app, k), k);
+});
+
+/* ---------- Groups (disciplines): one list for every catalog year ---------- */
+// The BSCE data the way files before 7.3 had it: the groups in each catalog year, an elective's group on the course.
+function oldFormat(data) {
+  const d = JSON.parse(JSON.stringify(data));
+  for (const k in d.catalogs) d.catalogs[k].disciplines = d.disciplines.map(g => ({ name: g.name, codes: g.codes.slice() }));
+  for (const g of d.disciplines) for (const c of g.electives) d.courses[c].disc = g.name;
+  delete d.disciplines;
+  return d;
+}
+const ANGIE = [[2, 'fall', ['CE A432', 'CE A421']], [2, 'spring', ['CE A433', 'CE A442']], [3, 'fall', ['CE A454', 'CE A451']]];
+
+test('groups: one list for every catalog year, each group with its main courses and electives', () => {
+  assert.deepEqual(bsce.DATA.disciplines.map(d => d.name), ['Environmental', 'Transportation', 'Geotechnical', 'Structural', 'Water Resources']);
+  assert.deepEqual(bsce.DATA.disciplines.find(d => d.name === 'Structural'), { name: 'Structural', codes: ['CE A432', 'CE A433'], electives: ['CE A451', 'CE A454', 'CE A631', 'CE A639'] });
+  assert.ok(Object.values(bsce.DATA.catalogs).every(c => !('disciplines' in c)));
+  assert.ok(Object.values(bsce.DATA.courses).every(c => !('disc' in c)));
+  assert.equal(bsce.electiveGroup('CE A451').name, 'Structural');
+  assert.equal(bsce.electiveGroup('CE A432'), null, 'a main course is not an elective of its group');
+  for (const d of bsce.DATA.disciplines) assert.deepEqual([...bsce.groupProblems(d, 'codes'), ...bsce.groupProblems(d, 'electives'), bsce.groupNameProblem(d)], [''], d.name);
+});
+
+test('groups: a file from before 7.3 converts when it is opened, and works the same', () => {
+  const app = load(oldFormat(BSCE));
+  assert.deepEqual(app.DATA.disciplines, bsce.DATA.disciplines);
+  assert.equal(app.GROUP_NOTE, '');
+  assert.ok(Object.values(app.DATA.catalogs).every(c => !('disciplines' in c)));
+  assert.ok(Object.values(app.DATA.courses).every(c => !('disc' in c)));
+  const res = run(app, ANGIE);
+  assert.equal(res.substitution.disc, 'Structural');
+  assert.equal(res.substitution.entry.code, 'CE A451');
+});
+
+test('groups: catalog years with different groups keep the newest year\'s, and say so', () => {
+  const old = oldFormat(BSCE);
+  old.catalogs['2021'].disciplines.pop();
+  const app = load(old);
+  assert.deepEqual(app.DATA.disciplines.map(d => d.name), bsce.DATA.disciplines.map(d => d.name));
+  assert.match(app.GROUP_NOTE, /different disciplines/);
+});
+
+test('groups: an elective in a group that is not on the list is in none, and that is said', () => {
+  const old = oldFormat(BSCE);
+  old.courses['CE A451'].disc = 'Bridges';
+  const app = load(old);
+  assert.equal(app.electiveGroup('CE A451'), null);
+  assert.match(app.GROUP_NOTE, /CE A451 \(Bridges\)/);
+});
+
+test('groups: a new name for a group needs no other change', () => {
+  const app = load(BSCE);
+  app.DATA.disciplines.find(d => d.name === 'Structural').name = 'Structures';
+  const res = run(app, ANGIE);
+  assert.equal(counted(res).Structures, 'CE A432');
+  assert.equal(res.substitution.disc, 'Structures', 'its electives still count as in it');
+  assert.equal(app.parseDelimited(app.coursesCsv()).find(r => r[0] === 'CE A451')[7], 'Structures');
+});
+
+test('groups: an elective is in one group at a time', () => {
+  const app = load(BSCE);
+  const geo = app.DATA.disciplines.find(d => d.name === 'Geotechnical');
+  app.setElectiveGroup('CE A451', geo);
+  assert.equal(app.electiveGroup('CE A451'), geo);
+  assert.ok(!app.DATA.disciplines.find(d => d.name === 'Structural').electives.includes('CE A451'));
+  app.setElectiveGroup('CE A451', null);
+  assert.equal(app.electiveGroup('CE A451'), null);
+});
+
+test('groups: what makes a field red on the Courses tab', () => {
+  const app = load(BSCE);
+  const D = n => app.DATA.disciplines.find(d => d.name === n);
+  D('Structural').codes.push('CE A999');
+  D('Structural').codes.push('CE A451');
+  D('Transportation').electives.push('CE A442');
+  assert.deepEqual(app.groupProblems(D('Structural'), 'codes'), [
+    'CE A999 is not in the course list.', 'CE A999 has no box on any chart, so it can\'t count.',
+    'CE A451 is also an elective of this discipline.', 'CE A451 has no box on any chart, so it can\'t count.']);
+  assert.deepEqual(app.groupProblems(D('Structural'), 'electives'), ['CE A451 is also a main course of this discipline.']);
+  assert.deepEqual(app.groupProblems(D('Environmental'), 'codes'), ['CE A442 is also an elective of Transportation.']);
+  assert.deepEqual(app.groupProblems(D('Transportation'), 'electives'), ['CE A442 is also a main course of Environmental.']);
+  // A main course with no box on one year's chart can't count in that year.
+  const cat = app.DATA.catalogs['2021'];
+  cat.boxes = cat.boxes.filter(b => !(b.req || []).some(alt => alt.includes('CE A464')));
+  assert.deepEqual(app.groupProblems(D('Water Resources'), 'codes'), [`CE A464 has no box on the ${cat.label} chart, so it can't count there.`]);
+  // An old number of a course on the chart is that course.
+  D('Geotechnical').codes = ['CE A422'];
+  assert.deepEqual(app.groupProblems(D('Geotechnical'), 'codes'), []);
+  // Names: every group needs one of its own.
+  D('Geotechnical').name = ' ';
+  assert.equal(app.groupNameProblem(D(' ')), 'A discipline needs a name.');
+  D(' ').name = 'structural';
+  assert.equal(app.groupNameProblem(D('structural')), 'Another discipline has this name.');
+});
+
+test('fill order: elective boxes with the same number fill from the top of the chart down, like GER boxes', () => {
+  const data = JSON.parse(JSON.stringify(BSCE)), boxes = data.catalogs['2627'].boxes;
+  const te = boxes.map((b, i) => (b.te ? i : -1)).filter(i => i >= 0);
+  assert.equal(te.length, 2);
+  // Both numbered 1, and the one that comes second in the file is the higher one on the chart.
+  boxes[te[0]].te = 1; boxes[te[1]].te = 1; boxes[te[1]].y = boxes[te[0]].y - 200;
+  const res = run(load(data), [[2, 'fall', ['CE A414']], [2, 'spring', ['CE A423']]]);
+  assert.deepEqual([boxFill(res, te[1]), boxFill(res, te[0])], ['CE A414', 'CE A423'], 'the higher box gets the earlier elective');
+  // The same for two GER boxes without a number.
+  const ss = boxes.map((b, i) => (b.ger === 'SS' ? i : -1)).filter(i => i >= 0);
+  delete boxes[ss[0]].slot; delete boxes[ss[1]].slot; boxes[ss[1]].y = boxes[ss[0]].y - 200;
+  const res2 = run(load(data), [[0, 'fall', ['SS']], [1, 'fall', ['SS']]]);
+  assert.deepEqual([res2.result[ss[1]].segs[0].entry.term, res2.result[ss[0]].segs[0].entry.term], ['F26', 'F27']);
+});
+
+test('fill order: a lower number fills first, wherever the box is', () => {
+  const data = JSON.parse(JSON.stringify(BSCE)), boxes = data.catalogs['2627'].boxes;
+  const te = boxes.map((b, i) => (b.te ? i : -1)).filter(i => i >= 0);
+  boxes[te[0]].te = 2; boxes[te[1]].te = 1;
+  const res = run(load(data), [[2, 'fall', ['CE A414']], [2, 'spring', ['CE A423']]]);
+  assert.deepEqual([boxFill(res, te[1]), boxFill(res, te[0])], ['CE A414', 'CE A423']);
+});
+
+test('fill order: one number for both kinds of box, and a box that joins others of its kind gets the next one', () => {
+  const app = load(JSON.parse(JSON.stringify(BSCE))), cat = app.DATA.catalogs['2627'];
+  const te = cat.boxes.filter(b => b.te), ss = cat.boxes.filter(b => b.ger === 'SS'), hu = cat.boxes.filter(b => b.ger === 'HU');
+  assert.deepEqual([te.map(app.fillOrder), ss.map(app.fillOrder), hu.map(app.fillOrder)], [[1, 2], [1, 2], [1]]);
+  assert.equal(app.fillOrder({ ger: 'HU' }), 1, 'a GER box without a number is box 1');
+  // A new box of each kind.
+  assert.equal(app.nextFillOrder(cat, { te: 1 }), 3);
+  assert.equal(app.nextFillOrder(cat, { ger: 'SS' }), 3);
+  assert.equal(app.nextFillOrder(cat, { ger: 'HU' }), 2);
+  assert.equal(app.nextFillOrder(cat, { ger: 'XX' }), 1, 'the first box of a list');
+  assert.equal(app.nextFillOrder(cat, te[1]), 2, 'the box itself is not counted');
+  // Setting it: an elective box keeps its number in te, a GER box in slot (none for 1).
+  const a = { te: 1 }, b = { ger: 'SS' };
+  app.setFillOrder(a, 3); app.setFillOrder(b, 3);
+  assert.deepEqual([a, b], [{ te: 3 }, { ger: 'SS', slot: 3 }]);
+  app.setFillOrder(a, 1); app.setFillOrder(b, 1);
+  assert.deepEqual([a, b], [{ te: 1 }, { ger: 'SS' }]);
+  app.setFillOrder(a, ''); app.setFillOrder(b, 'x');
+  assert.deepEqual([a, b], [{ te: 1 }, { ger: 'SS' }], 'anything that is not a number counts as 1');
 });
