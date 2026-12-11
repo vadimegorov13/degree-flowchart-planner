@@ -1,0 +1,38 @@
+﻿Course,Title,Credits,Offered,Prerequisites,GER
+COMM A111,Fundamentals of Oral Communication,3,"Fall, Spring, Summer",,COMM
+COMM A235,Small Group Communication,3,"Fall, Spring",,COMM
+COMM A237,Interpersonal Communication,3,"Fall, Spring",,COMM
+COMM A241,Public Speaking,3,"Fall, Spring, Summer",,COMM
+WRTG A211,Writing and the Humanities,3,"Fall, Spring",WRTG A111,WRTG
+WRTG A212,Writing and the Professions,3,"Fall, Spring, Summer",WRTG A111,WRTG
+WRTG A213,Writing and the Sciences,3,"Fall, Spring",WRTG A111,WRTG
+WRTG A214,Arguing Across Contexts,3,Spring,WRTG A111,WRTG
+AKNS A201,Alaska Native Perspectives,3,"Fall, Spring",,HU
+ENGL A121,Introduction to Literature,3,"Fall, Spring",,HU
+HIST A101,Western Civilization I,3,Fall,,HU
+HIST A102,Western Civilization II,3,Spring,,HU
+HIST A131,History of United States I,3,"Fall, Spring",,HU
+HIST A132,History of United States II,3,"Fall, Spring",,HU
+HUM A211,Introduction to Humanities I,3,Fall,,HU
+PHIL A101,Introduction to Logic,3,"Fall, Spring",,HU
+PHIL A201,Intro to Philosophy,3,"Fall, Spring, Summer",,HU
+phil 301,Ethics,3,"Fall, Spring",,HU
+ANTH A101,Introduction to Anthropology,3,"Fall, Spring",,SS
+ANTH A200,Alaska Native Cultures,3,"Fall, Spring",,"SS, AKNS"
+BA A151,Business Foundations,3,"Fall, Spring",,SS
+ECON A201,Principles of Macroeconomics,3,"Fall, Spring, Summer",,SS
+ECON A202,Principles of Microeconomics,3,"Fall, Spring",,SS
+GEOG A101,Introduction to Geography,3,As demand warrants,,SS
+PS A101,Introduction to American Government,3,"Fall, Spring",,SS
+PSY A111,Introduction to Psychology,3,"Fall, Spring, Summer",,SS
+PSY A150,Lifespan Development,3,"Fall, Spring",,SS
+SOC A101,Introduction to Sociology,3,"Fall, Spring",,SS
+ART A160,Art Appreciation,3,"Fall, Spring",,FA
+ART A261,History of Western Art I,3,Fall,,FA
+ART A262,History of Western Art II,3,Spring,,FA
+DNCE A170,Dance Appreciation,3,,,FA
+MUS A121,Music Appreciation,3,"Fall, Spring",,FA
+MUS A215,Music of Alaska Natives and Indigenous Peoples,3,Spring,,"FA, AKNS"
+THR A111,Theatre Appreciation,3,"Fall, Spring",,FA
+AKNS A201,Alaska Native Perspectives,3,"Fall, Spring",,AKNS
+See the catalog for the full lists,,,,,

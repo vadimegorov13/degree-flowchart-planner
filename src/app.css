@@ -73,7 +73,10 @@ body.has-tabs .app{padding-bottom:64px}
 
 /* Dialogs */
 .modal-back{position:fixed;inset:0;background:rgba(20,20,20,.38);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:#fff;border-radius:0;box-shadow:0 12px 40px rgba(0,0,0,.25);width:460px;max-width:100%;max-height:88vh;overflow:auto;padding:22px 24px 18px;text-align:left;animation:pop .14s ease-out}
+.modal{background:#fff;border-radius:0;box-shadow:0 12px 40px rgba(0,0,0,.25);width:460px;max-width:100%;max-height:88vh;overflow:auto;overscroll-behavior:contain;padding:22px 24px 18px;text-align:left;animation:pop .14s ease-out}
+/* The page behind an open dialog stays where it is; see lockPage(). --page-bar is the room its scrollbar took. */
+html.modal-open body{overflow:hidden;padding-right:var(--page-bar,0px)}
+html.modal-open .topbar,html.modal-open .tabs{right:var(--page-bar,0px)}
 .modal.wide{width:760px}
 @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
 .modal h2{margin:0 0 10px;font-size:18px;color:var(--ink)}
@@ -127,7 +130,9 @@ table.year input:focus{background:#fff7d6;box-shadow:inset 0 0 0 2px var(--accen
 table.year td.c-code,table.year td.c-done{padding:0}
 /* Course names wrap onto a second line instead of being cut off. */
 table.year td.c-name{padding:2px 8px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:12.5px}
-table.year td.c-cr{text-align:center}
+/* Numbers (credits) are right-aligned, with their column's header, so the digits line up. */
+table.year td.c-cr{text-align:right;padding:0 8px}
+table.year .col-h th.num{text-align:right}
 table.year td.c-done input{text-align:center;text-transform:uppercase}
 table.year td.c-yr{text-align:center;color:var(--muted)}
 table.year td.c-yr.done{background:var(--done);color:var(--done-ink)}
@@ -246,6 +251,7 @@ td.flash{animation:row-flash 1.6s ease-out}
   table.pv-year .pv-ch th{background:#eee;font-size:6.5pt}
   table.pv-year .gap{width:.12in;border:none;background:#fff}
   table.pv-year td.n{text-align:center}
+  table.pv-year .cr{text-align:right}
   table.pv-year td.r{text-align:right;font-weight:700}
   table.pv-year .pv-tot td{background:#f4f4f4;font-weight:700}
   table.pv-year td.done{background:var(--done)} table.pv-year td.ip{background:var(--ip)}
@@ -316,6 +322,7 @@ button.small{font-size:12px;padding:2px 9px}
 .key-swatch.blue{border-color:rgba(30,90,200,.85);background:rgba(30,90,200,.1)}
 .key-swatch.purple{border-color:rgba(150,60,180,.9);background:rgba(150,60,180,.12)}
 .step textarea{width:100%;max-width:900px;min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.step textarea.eq-area{max-width:600px;min-height:0;resize:none;line-height:1.5}
 
 /* Directions editor */
 .rte-wrap{border:1px solid var(--line);border-radius:0;background:#fff}
@@ -388,9 +395,12 @@ table.courses{border-collapse:collapse;background:var(--paper);width:100%;border
 table.courses th,table.courses td{border:1px solid var(--line-soft);padding:4px 6px;text-align:left}
 table.courses thead tr:first-child th{background:#f4f5f6;color:var(--muted);font-weight:600;font-size:12px;padding:8px;position:sticky;top:48px;z-index:2;white-space:nowrap}
 table.courses{table-layout:fixed}
-table.courses .w-code{width:130px} table.courses .w-cr{width:96px} table.courses .w-te{width:124px} table.courses .w-disc{width:190px}
+/* Prerequisites fit three course numbers (MATH A252, PHYS A211, CHEM A105); credits are as narrow as a term column. */
+table.courses .w-code{width:130px} table.courses .w-pre{width:240px} table.courses .w-cr{width:72px} table.courses .w-ger{width:92px} table.courses .w-te{width:72px} table.courses .w-disc{width:150px}
+table.courses.no-ger .col-ger{display:none}
+table.courses th.num,table.courses .num input{text-align:right}
 table.courses tr.filters th{background:#f4f5f6;padding:4px 6px;border-bottom:1px solid var(--line);position:sticky;top:82px;z-index:2}
-table.courses th.terms-h,table.courses td.chk{text-align:center;width:78px}
+table.courses th.terms-h,table.courses td.chk{text-align:center;width:72px}
 table.courses tr.filters select.col-filter{text-align:left}
 table.courses td:first-child{font-weight:600;white-space:nowrap}
 table.courses tbody tr:hover td{background:#fafbfa}
@@ -445,3 +455,122 @@ table.courses td.cell-in input,table.courses td.cell-in select{position:absolute
 table.courses td.cell-in select{padding-right:26px!important}
 table.courses td.cell-in input:hover,table.courses td.cell-in select:hover{background-color:#f5f7f6}
 table.courses td.cell-in input:focus,table.courses td.cell-in select:focus{background-color:#fff;box-shadow:inset 0 0 0 2px var(--accent);outline:none}
+/* A prerequisite that isn't in the course list (or is the course itself). */
+table.courses td.cell-in input.pre-bad{color:var(--danger);box-shadow:inset 0 -2px 0 var(--danger)}
+table.courses td.cell-in input.pre-bad:focus{box-shadow:inset 0 0 0 2px var(--danger)}
+/* The list under a Class cell while typing (course numbers, names, and the classes of a GER list). */
+.suggest{position:fixed;z-index:40;min-width:340px;max-width:480px;overflow:auto;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.16);padding:4px 0;font-size:13px}
+.sug-head{padding:6px 10px 4px;font-size:11.5px;color:var(--muted);font-weight:600}
+.sug-head:not(:first-child){border-top:1px solid var(--line-soft);margin-top:4px}
+.sug-opt{display:flex;align-items:baseline;gap:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.sug-opt b{flex:none;min-width:84px;font-weight:600}
+.sug-opt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#444}
+.sug-opt i{flex:none;font-style:normal;font-size:10.5px;font-weight:700;color:var(--accent);background:#e3ece7;padding:0 5px}
+.sug-opt:hover,.sug-opt.on{background:#eef3f0}
+.sug-opt.on{box-shadow:inset 3px 0 0 var(--accent)}
+.sug-opt.more span::after{content:" \203A"}
+@media print{.suggest{display:none!important}}
+/* Summary: a GER box whose class is not chosen yet. */
+.chip.todo{background:#fff4d6;border-color:#e0c36a}
+/* Editor chart: GER boxes are teal (course boxes blue, elective slots purple). */
+.ebox.ger:not(.sel):not(.hit){border-color:rgba(0,128,120,.9);background:rgba(0,128,120,.12)}
+.key-swatch.teal{border-color:rgba(0,128,120,.9);background:rgba(0,128,120,.12)}
+.panel label.box-check{display:flex;align-items:center;gap:6px;margin-top:10px;font-weight:600}
+.panel label.box-check input{width:auto;margin:0}
+.panel button.link{padding:4px 0;margin-top:2px}
+/* Courses tab: links to its sections stay under the top bar, and the table headings stick below them. */
+.page-nav{position:sticky;top:48px;z-index:3;display:flex;align-items:center;gap:2px;height:36px;box-sizing:border-box;margin:-16px 0 -12px;background:var(--page);font-size:13px}
+.page-nav span{color:var(--muted);margin-right:6px}
+#sheet-courses .step{scroll-margin-top:92px}
+#sheet-courses table.courses thead tr:first-child th{top:84px}
+#sheet-courses table.courses tr.filters th{top:118px}
+/* GER lists on the Courses tab: one row per list, like the groups table on the Flowcharts tab. */
+/* Groups (Courses tab, step B). A course number that can't count: a red border (the reason is the field's tooltip). */
+.group-table{width:100%;max-width:1120px}
+.group-table td:first-child{width:220px}
+.group-table td:last-child{width:1%;white-space:nowrap}
+.group-table.with-electives td:nth-child(2){width:38%}
+.disc-table input.pre-bad{border-color:var(--danger)!important;color:var(--danger)}
+.disc-table input.pre-bad:focus{box-shadow:0 0 0 3px rgba(179,38,30,.18)}
+/* GER lists (step C): as wide as the groups' table above it, with the classes taking the room. */
+.ger-table{width:100%;max-width:1120px}
+.ger-table th{white-space:nowrap}
+.ger-table td:first-child{width:80px}
+.ger-table td:nth-child(2){width:200px}
+.ger-table td:nth-child(3){width:80px}
+.ger-table td:last-child{width:1%;white-space:nowrap}
+.ger-table .ger-code{text-transform:uppercase}
+.ger-table th.num,.ger-table .ger-cr{text-align:right}
+.ger-table td.ger-act button{vertical-align:middle}
+/* Import dialog: two steps. The dialog keeps one height, so its buttons stay put from step to step; the step's
+   content scrolls inside it if it has to, and the list of courses in step 2 takes the room that is left. */
+.modal.import{width:1080px;height:min(88vh,760px);display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.modal.import.drop{outline:3px dashed var(--accent);outline-offset:-8px}
+.modal.import .modal-body,.imp{flex:1;min-height:0;display:flex;flex-direction:column}
+.modal.import .actions{margin:0;padding:12px 0 16px;background:#fff;border-top:1px solid var(--line-soft)}
+.modal .actions .left{margin-right:auto}
+.imp-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 36px;margin:0 0 14px}
+.imp-head h2{margin:0}
+.imp-steps{display:flex;align-items:center;gap:10px}
+.imp-steps i{flex:0 0 28px;height:1px;background:var(--line)}
+button.imp-tab{border:none;background:none;padding:4px 6px 4px 0;gap:8px;color:var(--muted);font-weight:600}
+button.imp-tab b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;font-size:12px;background:#fff}
+button.imp-tab:hover:not(:disabled){background:none;color:var(--ink)}
+button.imp-tab[aria-current=step]{color:var(--accent)}
+button.imp-tab[aria-current=step] b{background:var(--accent);border-color:var(--accent);color:#fff}
+.imp-page{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;padding:0 2px 12px 0}
+.imp-step{margin:0 0 16px;flex:none}
+.imp-step.grow,.imp-fill{flex:1 0 auto;display:flex;flex-direction:column;margin-bottom:0}
+.modal-body .imp-step h3{margin:0 0 8px}
+.imp-file{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.imp select{appearance:none;-webkit-appearance:none;height:32px;border:1px solid var(--line);border-radius:0;max-width:100%;padding:0 30px 0 10px;cursor:pointer;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235f6368' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center/11px 7px}
+.imp select:hover{border-color:#8e979e}
+.imp select:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
+.modal textarea.imp-paste{margin-top:8px;min-height:110px;line-height:1.5;tab-size:4}
+.imp-error{color:var(--danger);font-weight:600;margin:8px 0 0}
+.imp-hint{color:var(--muted);margin:0 0 6px}
+.imp-scroll{overflow:auto;border:1px solid var(--line);max-height:300px;margin-bottom:8px}
+.imp-scroll.tall{flex:1 1 0;min-height:190px;max-height:none}
+.imp-table{border-collapse:collapse;width:100%;font-size:12.5px}
+.imp-table th,.imp-table td{border:1px solid var(--line-soft);padding:4px 8px;text-align:left;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.imp-table thead th{background:#f4f5f6;font-size:12px;color:var(--muted);font-weight:600}
+.imp-rows thead th{position:sticky;top:0;z-index:1}
+.imp-cols thead th{padding:6px}
+.imp-cols thead select{width:100%;min-width:150px}
+.imp-cols thead select.used{border-color:var(--accent);color:var(--accent);font-weight:700}
+.imp-cols tr.imp-names th{color:var(--ink);font-weight:700;padding:4px 8px}
+.imp-rows .n{text-align:right;width:1%}
+.imp-rows td.code{font-weight:600}
+.imp-rows td.what{white-space:normal;max-width:none;min-width:280px}
+.imp-st{display:block}
+.imp-note{display:block;color:#8a5a00;font-size:12px}
+.imp-rows tr.st-new .imp-st{color:#1a6b34;font-weight:600}
+.imp-rows tr.st-update .imp-st{color:#1a56b0;font-weight:600}
+.imp-rows tr.st-same .imp-st{color:var(--muted)}
+.imp-rows .pick{width:1%;text-align:center;padding:4px 8px}
+.imp-rows .pick input{margin:0;vertical-align:middle;cursor:pointer}
+.imp-rows .pick input:disabled{cursor:default}
+.imp-rows tr.off td{background:#f7f7f7;color:#8b9096}
+.imp-rows tr.off td.code{font-weight:400;text-decoration:line-through}
+.imp-rows tr.off .imp-st{color:#5f6368;font-weight:600}
+.imp-rows tr.off .imp-note{color:inherit}
+.imp-foot{margin:0 0 4px}
+/* The counts above the list are buttons that show one kind of course; the one in use is outlined. */
+.imp-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 8px}
+button.imp-chip{--bg:#f4f5f6;--bd:var(--line);padding:3px 11px;gap:5px;border:1px solid var(--bd);background:var(--bg);font-size:12.5px}
+button.imp-chip.st-all{--bg:#fff}
+button.imp-chip.st-new{--bg:#eaf6ec;--bd:#9fd3aa}
+button.imp-chip.st-update{--bg:#e8eef9;--bd:#a9bbe0}
+button.imp-chip.st-notes{--bg:#fff4d6;--bd:#e0c36a}
+button.imp-chip:hover:not(:disabled){background:var(--bg);border-color:var(--ink)}
+button.imp-chip[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+.imp-check{display:inline-flex;align-items:center;gap:6px}
+/* Options: labelled fields side by side. */
+.imp-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;align-items:start;padding:14px 16px;background:#f7f8f7;border:1px solid var(--line-soft)}
+.imp-opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.imp-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.imp-label{font-weight:700;font-size:12.5px}
+.imp-field select{width:100%}
+.imp-terms{display:flex;align-items:center;gap:20px;min-height:32px}
+.imp-wide{grid-column:1/-1}

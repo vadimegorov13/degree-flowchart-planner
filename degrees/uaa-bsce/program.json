@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "toolVersion": "7.2",
+ "toolVersion": "7.3",
  "updated": "2026-11-30",
  "program": {
   "university": "UNIVERSITY OF ALASKA ANCHORAGE",
@@ -22,7 +22,8 @@
    "AE",
    "ENGR"
   ],
-  "electiveMinLevel": 3
+  "electiveMinLevel": 3,
+  "gerLabel": "GER"
  },
  "specialRules": {
   "teSubstitution": {
@@ -94,15 +95,6 @@
    "terms": [
     "F",
     "S"
-   ],
-   "credits": 3
-  },
-  "AKNS": {
-   "name": "Alaska Native Studies GER",
-   "terms": [
-    "F",
-    "S",
-    "R"
    ],
    "credits": 3
   },
@@ -239,8 +231,7 @@
     "F"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Geotechnical"
+   "te": true
   },
   "CE A420": {
    "name": "Transportation Engineering I",
@@ -270,8 +261,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Transportation"
+   "te": true
   },
   "CE A424": {
    "name": "Pavement Design",
@@ -280,8 +270,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Transportation"
+   "te": true
   },
   "CE A425": {
    "name": "Highway Engineering",
@@ -290,8 +279,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Transportation"
+   "te": true
   },
   "CE A426": {
    "name": "Traffic Modeling and Simulation",
@@ -300,8 +288,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Transportation"
+   "te": true
   },
   "CE A431": {
    "name": "Structural Analysis",
@@ -374,8 +361,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Environmental"
+   "te": true
   },
   "CE A447": {
    "name": "Advanced Unit Processes",
@@ -384,8 +370,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Environmental"
+   "te": true
   },
   "CE A451": {
    "name": "Advanced Structural Analysis",
@@ -393,8 +378,7 @@
     "F"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Structural"
+   "te": true
   },
   "CE A454": {
    "name": "Timber Design",
@@ -402,8 +386,7 @@
     "F"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Structural"
+   "te": true
   },
   "CE A461": {
    "name": "Hydrology Engineering",
@@ -419,8 +402,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Water Resources"
+   "te": true
   },
   "CE A464": {
    "name": "Hydraulics Engineering",
@@ -471,8 +453,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Geotechnical"
+   "te": true
   },
   "CE A612": {
    "name": "Advanced Foundation Design",
@@ -480,8 +461,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Geotechnical"
+   "te": true
   },
   "CE A631": {
    "name": "Structural Finite Elements",
@@ -490,8 +470,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Structural"
+   "te": true
   },
   "CE A639": {
    "name": "Loads on Structures",
@@ -499,8 +478,7 @@
     "F"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Structural"
+   "te": true
   },
   "CE A663": {
    "name": "Ground Water Dynamics",
@@ -509,8 +487,7 @@
     "S"
    ],
    "credits": 3,
-   "te": true,
-   "disc": "Water Resources"
+   "te": true
   },
   "CE A674": {
    "name": "Waves, Tides, and Ocean Processes for Engineers",
@@ -690,15 +667,6 @@
    ],
    "credits": 3
   },
-  "FA": {
-   "name": "Fine Arts",
-   "terms": [
-    "F",
-    "S",
-    "R"
-   ],
-   "credits": 3
-  },
   "GEO A155": {
    "name": "Fundamentals of Surveying",
    "terms": [
@@ -728,24 +696,6 @@
    "terms": [
     "F",
     "S"
-   ],
-   "credits": 3
-  },
-  "HU1": {
-   "name": "Humanities",
-   "terms": [
-    "F",
-    "S",
-    "R"
-   ],
-   "credits": 3
-  },
-  "HU2": {
-   "name": "Humanities",
-   "terms": [
-    "F",
-    "S",
-    "R"
    ],
    "credits": 3
   },
@@ -885,24 +835,6 @@
    ],
    "credits": 3
   },
-  "SS1": {
-   "name": "Social Science 1",
-   "terms": [
-    "F",
-    "S",
-    "R"
-   ],
-   "credits": 3
-  },
-  "SS2": {
-   "name": "Social Science 2",
-   "terms": [
-    "F",
-    "S",
-    "R"
-   ],
-   "credits": 3
-  },
   "TE1": {
    "name": "Technical Elective",
    "terms": [
@@ -938,6 +870,110 @@
    "credits": 3
   }
  },
+ "gers": [
+  {
+   "code": "COMM",
+   "name": "Oral Communication",
+   "credits": 3,
+   "courses": [
+    "COMM A111"
+   ]
+  },
+  {
+   "code": "WRTG",
+   "name": "Written Communication",
+   "credits": 3,
+   "courses": [
+    "WRTG A212",
+    "ENGL A211",
+    "ENGL A212"
+   ]
+  },
+  {
+   "code": "SS",
+   "name": "Social Sciences",
+   "credits": 3,
+   "courses": []
+  },
+  {
+   "code": "HU",
+   "name": "Humanities",
+   "credits": 3,
+   "courses": []
+  },
+  {
+   "code": "AKNS",
+   "name": "Alaska Native Studies",
+   "credits": 3,
+   "courses": []
+  },
+  {
+   "code": "FA",
+   "name": "Fine Arts",
+   "credits": 3,
+   "courses": [
+    "ART A160"
+   ]
+  }
+ ],
+ "disciplines": [
+  {
+   "name": "Environmental",
+   "codes": [
+    "CE A442"
+   ],
+   "electives": [
+    "CE A446",
+    "CE A447"
+   ]
+  },
+  {
+   "name": "Transportation",
+   "codes": [
+    "CE A421"
+   ],
+   "electives": [
+    "CE A423",
+    "CE A424",
+    "CE A425",
+    "CE A426"
+   ]
+  },
+  {
+   "name": "Geotechnical",
+   "codes": [
+    "CE A410"
+   ],
+   "electives": [
+    "CE A414",
+    "CE A611",
+    "CE A612"
+   ]
+  },
+  {
+   "name": "Structural",
+   "codes": [
+    "CE A432",
+    "CE A433"
+   ],
+   "electives": [
+    "CE A451",
+    "CE A454",
+    "CE A631",
+    "CE A639"
+   ]
+  },
+  {
+   "name": "Water Resources",
+   "codes": [
+    "CE A464"
+   ],
+   "electives": [
+    "CE A462",
+    "CE A663"
+   ]
+  }
+ ],
  "catalogs": {
   "2021": {
    "label": "2020–2021",
@@ -951,11 +987,7 @@
      "y": 215,
      "w": 74,
      "h": 49,
-     "req": [
-      [
-       "COMM A111"
-      ]
-     ]
+     "ger": "COMM"
     },
     {
      "x": 150,
@@ -966,7 +998,8 @@
       [
        "WRTG A111"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 235,
@@ -978,7 +1011,8 @@
        "CHEM A105",
        "CHEM A105L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 483,
@@ -1000,7 +1034,8 @@
       [
        "MATH A251"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 652,
@@ -1018,14 +1053,7 @@
      "y": 298,
      "w": 74,
      "h": 49,
-     "req": [
-      [
-       "HU1"
-      ],
-      [
-       "HU2"
-      ]
-     ]
+     "ger": "HU"
     },
     {
      "x": 235,
@@ -1094,11 +1122,8 @@
      "y": 391,
      "w": 74,
      "h": 50,
-     "req": [
-      [
-       "SS1"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 1
     },
     {
      "x": 150,
@@ -1109,7 +1134,8 @@
       [
        "WRTG A212"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 569,
@@ -1149,11 +1175,8 @@
      "y": 477,
      "w": 74,
      "h": 49,
-     "req": [
-      [
-       "SS2"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 2
     },
     {
      "x": 150,
@@ -1256,7 +1279,8 @@
       [
        "PHIL A305"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 483,
@@ -1424,14 +1448,7 @@
      "y": 836,
      "w": 73,
      "h": 49,
-     "req": [
-      [
-       "FA"
-      ],
-      [
-       "ART A160"
-      ]
-     ]
+     "ger": "FA"
     },
     {
      "x": 146,
@@ -1462,39 +1479,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2122": {
@@ -1509,11 +1493,7 @@
      "y": 250,
      "w": 84,
      "h": 56,
-     "req": [
-      [
-       "COMM A111"
-      ]
-     ]
+     "ger": "COMM"
     },
     {
      "x": 175,
@@ -1524,7 +1504,8 @@
       [
        "WRTG A111"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 274,
@@ -1536,7 +1517,8 @@
        "CHEM A105",
        "CHEM A105L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 547,
@@ -1558,7 +1540,8 @@
       [
        "MATH A251"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 760,
@@ -1592,7 +1575,8 @@
        "PHYS A211",
        "PHYS A211L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 661,
@@ -1660,28 +1644,15 @@
      "y": 453,
      "w": 84,
      "h": 57,
-     "req": [
-      [
-       "SS1"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 1
     },
     {
      "x": 175,
      "y": 453,
      "w": 84,
      "h": 57,
-     "req": [
-      [
-       "WRTG A212"
-      ],
-      [
-       "ENGL A211"
-      ],
-      [
-       "ENGL A212"
-      ]
-     ]
+     "ger": "WRTG"
     },
     {
      "x": 463,
@@ -1736,7 +1707,8 @@
       [
        "PHIL A305"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 175,
@@ -1791,11 +1763,8 @@
      "y": 655,
      "w": 84,
      "h": 57,
-     "req": [
-      [
-       "SS2"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 2
     },
     {
      "x": 280,
@@ -1890,14 +1859,7 @@
      "y": 761,
      "w": 84,
      "h": 56,
-     "req": [
-      [
-       "HU1"
-      ],
-      [
-       "HU2"
-      ]
-     ]
+     "ger": "HU"
     },
     {
      "x": 174,
@@ -1977,25 +1939,14 @@
      "y": 876,
      "w": 39,
      "h": 35,
-     "req": [
-      [
-       "AKNS"
-      ]
-     ]
+     "ger": "AKNS"
     },
     {
      "x": 73,
      "y": 965,
      "w": 84,
      "h": 56,
-     "req": [
-      [
-       "FA"
-      ],
-      [
-       "ART A160"
-      ]
-     ]
+     "ger": "FA"
     },
     {
      "x": 171,
@@ -2048,39 +1999,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2223": {
@@ -2095,11 +2013,7 @@
      "y": 248,
      "w": 76,
      "h": 50,
-     "req": [
-      [
-       "COMM A111"
-      ]
-     ]
+     "ger": "COMM"
     },
     {
      "x": 173,
@@ -2110,7 +2024,8 @@
       [
        "WRTG A111"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 264,
@@ -2122,7 +2037,8 @@
        "CHEM A105",
        "CHEM A105L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 516,
@@ -2144,7 +2060,8 @@
       [
        "MATH A251"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 712,
@@ -2178,7 +2095,8 @@
        "PHYS A211",
        "PHYS A211L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 621,
@@ -2246,28 +2164,15 @@
      "y": 435,
      "w": 76,
      "h": 51,
-     "req": [
-      [
-       "SS1"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 1
     },
     {
      "x": 173,
      "y": 435,
      "w": 77,
      "h": 51,
-     "req": [
-      [
-       "WRTG A212"
-      ],
-      [
-       "ENGL A211"
-      ],
-      [
-       "ENGL A212"
-      ]
-     ]
+     "ger": "WRTG"
     },
     {
      "x": 438,
@@ -2311,7 +2216,8 @@
       [
        "PHIL A305"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 173,
@@ -2388,11 +2294,8 @@
      "y": 622,
      "w": 77,
      "h": 50,
-     "req": [
-      [
-       "SS2"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 2
     },
     {
      "x": 270,
@@ -2476,14 +2379,7 @@
      "y": 719,
      "w": 77,
      "h": 51,
-     "req": [
-      [
-       "HU1"
-      ],
-      [
-       "HU2"
-      ]
-     ]
+     "ger": "HU"
     },
     {
      "x": 172,
@@ -2563,25 +2459,14 @@
      "y": 825,
      "w": 35,
      "h": 31,
-     "req": [
-      [
-       "AKNS"
-      ]
-     ]
+     "ger": "AKNS"
     },
     {
      "x": 79,
      "y": 907,
      "w": 76,
      "h": 51,
-     "req": [
-      [
-       "FA"
-      ],
-      [
-       "ART A160"
-      ]
-     ]
+     "ger": "FA"
     },
     {
      "x": 169,
@@ -2634,39 +2519,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2324": {
@@ -2681,11 +2533,7 @@
      "y": 248,
      "w": 76,
      "h": 50,
-     "req": [
-      [
-       "COMM A111"
-      ]
-     ]
+     "ger": "COMM"
     },
     {
      "x": 173,
@@ -2696,7 +2544,8 @@
       [
        "WRTG A111"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 264,
@@ -2708,7 +2557,8 @@
        "CHEM A105",
        "CHEM A105L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 516,
@@ -2730,7 +2580,8 @@
       [
        "MATH A251"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 712,
@@ -2764,7 +2615,8 @@
        "PHYS A211",
        "PHYS A211L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 621,
@@ -2793,17 +2645,7 @@
      "y": 340,
      "w": 77,
      "h": 51,
-     "req": [
-      [
-       "WRTG A212"
-      ],
-      [
-       "ENGL A211"
-      ],
-      [
-       "ENGL A212"
-      ]
-     ]
+     "ger": "WRTG"
     },
     {
      "x": 621,
@@ -2821,11 +2663,8 @@
      "y": 435,
      "w": 76,
      "h": 51,
-     "req": [
-      [
-       "SS1"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 1
     },
     {
      "x": 174,
@@ -2907,21 +2746,15 @@
       [
        "PHIL A305"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 170,
      "y": 526,
      "w": 77,
      "h": 51,
-     "req": [
-      [
-       "HU1"
-      ],
-      [
-       "HU2"
-      ]
-     ]
+     "ger": "HU"
     },
     {
      "x": 354,
@@ -2961,11 +2794,8 @@
      "y": 622,
      "w": 77,
      "h": 50,
-     "req": [
-      [
-       "SS2"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 2
     },
     {
      "x": 270,
@@ -3144,25 +2974,14 @@
      "y": 825,
      "w": 35,
      "h": 31,
-     "req": [
-      [
-       "AKNS"
-      ]
-     ]
+     "ger": "AKNS"
     },
     {
      "x": 79,
      "y": 907,
      "w": 76,
      "h": 51,
-     "req": [
-      [
-       "FA"
-      ],
-      [
-       "ART A160"
-      ]
-     ]
+     "ger": "FA"
     },
     {
      "x": 169,
@@ -3215,39 +3034,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2425": {
@@ -3262,11 +3048,7 @@
      "y": 235,
      "w": 80,
      "h": 53,
-     "req": [
-      [
-       "COMM A111"
-      ]
-     ]
+     "ger": "COMM"
     },
     {
      "x": 162,
@@ -3277,7 +3059,8 @@
       [
        "WRTG A111"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 256,
@@ -3289,7 +3072,8 @@
        "CHEM A105",
        "CHEM A105L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 517,
@@ -3311,7 +3095,8 @@
       [
        "MATH A251"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 724,
@@ -3356,7 +3141,8 @@
        "PHYS A211",
        "PHYS A211L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 625,
@@ -3374,17 +3160,7 @@
      "y": 330,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "WRTG A212"
-      ],
-      [
-       "ENGL A211"
-      ],
-      [
-       "ENGL A212"
-      ]
-     ]
+     "ger": "WRTG"
     },
     {
      "x": 625,
@@ -3402,11 +3178,8 @@
      "y": 429,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "SS1"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 1
     },
     {
      "x": 163,
@@ -3488,21 +3261,15 @@
       [
        "PHIL A305"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 159,
      "y": 523,
      "w": 80,
      "h": 53,
-     "req": [
-      [
-       "HU1"
-      ],
-      [
-       "HU2"
-      ]
-     ]
+     "ger": "HU"
     },
     {
      "x": 349,
@@ -3531,11 +3298,8 @@
      "y": 622,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "SS2"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 2
     },
     {
      "x": 261,
@@ -3725,25 +3489,14 @@
      "y": 832,
      "w": 37,
      "h": 34,
-     "req": [
-      [
-       "AKNS"
-      ]
-     ]
+     "ger": "AKNS"
     },
     {
      "x": 64,
      "y": 917,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "FA"
-      ],
-      [
-       "ART A160"
-      ]
-     ]
+     "ger": "FA"
     },
     {
      "x": 158,
@@ -3796,39 +3549,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2526": {
@@ -3843,11 +3563,7 @@
      "y": 235,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "COMM A111"
-      ]
-     ]
+     "ger": "COMM"
     },
     {
      "x": 162,
@@ -3858,7 +3574,8 @@
       [
        "WRTG A111"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 256,
@@ -3870,7 +3587,8 @@
        "CHEM A105",
        "CHEM A105L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 517,
@@ -3895,7 +3613,8 @@
       [
        "MATH A251F"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 724,
@@ -3940,7 +3659,8 @@
        "PHYS A211",
        "PHYS A211L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 626,
@@ -3961,17 +3681,7 @@
      "y": 330,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "WRTG A212"
-      ],
-      [
-       "ENGL A211"
-      ],
-      [
-       "ENGL A212"
-      ]
-     ]
+     "ger": "WRTG"
     },
     {
      "x": 626,
@@ -3989,11 +3699,8 @@
      "y": 429,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "SS1"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 1
     },
     {
      "x": 163,
@@ -4075,21 +3782,15 @@
       [
        "PHIL A305"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 159,
      "y": 523,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "HU1"
-      ],
-      [
-       "HU2"
-      ]
-     ]
+     "ger": "HU"
     },
     {
      "x": 349,
@@ -4118,11 +3819,8 @@
      "y": 622,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "SS2"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 2
     },
     {
      "x": 262,
@@ -4312,25 +4010,14 @@
      "y": 832,
      "w": 37,
      "h": 34,
-     "req": [
-      [
-       "AKNS"
-      ]
-     ]
+     "ger": "AKNS"
     },
     {
      "x": 64,
      "y": 917,
      "w": 80,
      "h": 54,
-     "req": [
-      [
-       "FA"
-      ],
-      [
-       "ART A160"
-      ]
-     ]
+     "ger": "FA"
     },
     {
      "x": 158,
@@ -4383,39 +4070,6 @@
       ]
      ]
     }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
-     ]
-    }
    ]
   },
   "2627": {
@@ -4430,11 +4084,7 @@
      "y": 348,
      "w": 121,
      "h": 82,
-     "req": [
-      [
-       "COMM A111"
-      ]
-     ]
+     "ger": "COMM"
     },
     {
      "x": 242,
@@ -4445,7 +4095,8 @@
       [
        "WRTG A111"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 384,
@@ -4457,7 +4108,8 @@
        "CHEM A105",
        "CHEM A105L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 797,
@@ -4479,7 +4131,8 @@
       [
        "MATH A251"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 1091,
@@ -4524,7 +4177,8 @@
        "PHYS A211",
        "PHYS A211L"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 538,
@@ -4553,17 +4207,7 @@
      "y": 492,
      "w": 121,
      "h": 82,
-     "req": [
-      [
-       "WRTG A212"
-      ],
-      [
-       "ENGL A211"
-      ],
-      [
-       "ENGL A212"
-      ]
-     ]
+     "ger": "WRTG"
     },
     {
      "x": 942,
@@ -4581,11 +4225,8 @@
      "y": 641,
      "w": 121,
      "h": 82,
-     "req": [
-      [
-       "SS1"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 1
     },
     {
      "x": 244,
@@ -4663,14 +4304,7 @@
      "y": 782,
      "w": 121,
      "h": 81,
-     "req": [
-      [
-       "HU1"
-      ],
-      [
-       "HU2"
-      ]
-     ]
+     "ger": "HU"
     },
     {
      "x": 241,
@@ -4681,7 +4315,8 @@
       [
        "PHIL A305"
       ]
-     ]
+     ],
+     "gerCourse": true
     },
     {
      "x": 525,
@@ -4710,11 +4345,8 @@
      "y": 932,
      "w": 121,
      "h": 82,
-     "req": [
-      [
-       "SS2"
-      ]
-     ]
+     "ger": "SS",
+     "slot": 2
     },
     {
      "x": 393,
@@ -4904,25 +4536,14 @@
      "y": 1250,
      "w": 57,
      "h": 51,
-     "req": [
-      [
-       "AKNS"
-      ]
-     ]
+     "ger": "AKNS"
     },
     {
      "x": 94,
      "y": 1379,
      "w": 122,
      "h": 81,
-     "req": [
-      [
-       "FA"
-      ],
-      [
-       "ART A160"
-      ]
-     ]
+     "ger": "FA"
     },
     {
      "x": 236,
@@ -4973,39 +4594,6 @@
       [
        "CE A438"
       ]
-     ]
-    }
-   ],
-   "disciplines": [
-    {
-     "name": "Environmental",
-     "codes": [
-      "CE A442"
-     ]
-    },
-    {
-     "name": "Transportation",
-     "codes": [
-      "CE A421"
-     ]
-    },
-    {
-     "name": "Geotechnical",
-     "codes": [
-      "CE A410"
-     ]
-    },
-    {
-     "name": "Structural",
-     "codes": [
-      "CE A432",
-      "CE A433"
-     ]
-    },
-    {
-     "name": "Water Resources",
-     "codes": [
-      "CE A464"
      ]
     }
    ]

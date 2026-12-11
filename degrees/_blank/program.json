@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "toolVersion": "7.2",
+  "toolVersion": "7.3",
   "updated": "2026-11-30",
   "program": {
     "university": "University name",
@@ -16,11 +16,14 @@
     "electiveLabel": "Electives",
     "electiveShort": "EL",
     "electiveDepts": [],
-    "electiveMinLevel": 3
+    "electiveMinLevel": 3,
+    "gerLabel": "GER"
   },
   "specialRules": {},
   "defaultCatalog": "",
   "equivalents": [],
   "courses": {},
+  "gers": [],
+  "disciplines": [],
   "catalogs": {}
 }

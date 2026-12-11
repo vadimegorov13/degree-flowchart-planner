@@ -1,6 +1,6 @@
 # Sample plans
 
-Fictional students for trying the planner. Open `dist/BSCE_DegreePlan_TEMPLATE_v7.2.html`, click **Open plan**, and pick one of these files.
+Fictional students for trying the planner. Open `dist/BSCE_DegreePlan_TEMPLATE_v7.3.html`, click **Open plan**, and pick one of these files.
 
 | File | Catalog | Shows |
 |---|---|---|
